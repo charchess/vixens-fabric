@@ -14,3 +14,5 @@ resources:
   - bases/fabric.truxonline.io_aigatewayprofiles.yaml
   - bases/fabric.truxonline.io_aicredentialbrokerprofiles.yaml
   - bases/fabric.truxonline.io_sharedworkspaceprofiles.yaml
+  - bases/fabric.truxonline.io_bootstraprequests.yaml
+  - bases/fabric.truxonline.io_applicationsecretrequests.yaml
