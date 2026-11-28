@@ -36,7 +36,7 @@ func TestBootstrapLifecycleInitializesExactlyOnceAndPublishesNoSecret(t *testing
 	ctx := context.Background()
 	scheme := testScheme(t)
 	backend := &lifecycleBackendFake{}
-	request := &fabricv1alpha1.BootstrapRequest{ObjectMeta: metav1.ObjectMeta{Name: "fabric-bootstrap-demo"}, Spec: fabricv1alpha1.BootstrapRequestSpec{RequestID: "fabric-demo-1", Fabric: fabricv1alpha1.BootstrapFabricBinding{Endpoint: "https://openbao-fabric.txo-fabric-system.svc:8200", TLSAuthorityRef: "openbao-fabric-ca", StorageIdentity: "pvc/openbao-fabric-data"}, Infra: fabricv1alpha1.InfraCustodyBinding{CustodyLocator: "fabric/recovery/demo", WorkloadIdentityRef: "fabric-lifecycle-controller"}}}
+	request := &fabricv1alpha1.BootstrapRequest{ObjectMeta: metav1.ObjectMeta{Name: "openbao-fabric-v2"}, Spec: fabricv1alpha1.BootstrapRequestSpec{RequestID: "fabric-demo-1", Fabric: fabricv1alpha1.BootstrapFabricBinding{Endpoint: "https://openbao-fabric-v2.txo-fabric-system.svc:8200", TLSAuthorityRef: "openbao-fabric-v2-ca", StorageIdentity: "pvc/openbao-fabric-v2-raft"}, Infra: fabricv1alpha1.InfraCustodyBinding{CustodyLocator: "fabric/recovery/demo", WorkloadIdentityRef: "fabric-lifecycle-controller"}}}
 	c := fake.NewClientBuilder().WithScheme(scheme).WithStatusSubresource(&fabricv1alpha1.BootstrapRequest{}).WithObjects(request).Build()
 	r := &BootstrapRequestReconciler{Client: c, Scheme: scheme, Backend: backend}
 	if _, err := r.Reconcile(ctx, ctrl.Request{NamespacedName: clientKey(request)}); err != nil {
@@ -79,4 +79,64 @@ func TestApplicationRequestRefusesCrossTenantPathBeforeBackend(t *testing.T) {
 }
 func clientKey(obj metav1.Object) types.NamespacedName {
 	return types.NamespacedName{Name: obj.GetName(), Namespace: obj.GetNamespace()}
+}
+
+func TestBootstrapRefusesNonCanonicalServiceGenerationBeforeBackend(t *testing.T) {
+	ctx := context.Background()
+	scheme := testScheme(t)
+	backend := &lifecycleBackendFake{}
+	request := &fabricv1alpha1.BootstrapRequest{ObjectMeta: metav1.ObjectMeta{Name: "openbao-fabric-v3"}, Spec: fabricv1alpha1.BootstrapRequestSpec{RequestID: "fabric-demo-v3", Fabric: fabricv1alpha1.BootstrapFabricBinding{Endpoint: "https://openbao-fabric-v3.txo-fabric-system.svc:8200", TLSAuthorityRef: "openbao-fabric-v2-ca", StorageIdentity: "pvc/openbao-fabric-v3-raft"}, Infra: fabricv1alpha1.InfraCustodyBinding{CustodyLocator: "fabric/recovery/demo", WorkloadIdentityRef: "fabric-lifecycle-controller"}}}
+	c := fake.NewClientBuilder().WithScheme(scheme).WithStatusSubresource(&fabricv1alpha1.BootstrapRequest{}).WithObjects(request).Build()
+	r := &BootstrapRequestReconciler{Client: c, Scheme: scheme, Backend: backend}
+	if _, err := r.Reconcile(ctx, ctrl.Request{NamespacedName: clientKey(request)}); err != nil {
+		t.Fatal(err)
+	}
+	var current fabricv1alpha1.BootstrapRequest
+	if err := c.Get(ctx, clientKey(request), &current); err != nil {
+		t.Fatal(err)
+	}
+	if current.Status.Phase != "blocked" || backend.acquire != 0 || backend.init != 0 {
+		t.Fatalf("noncanonical generation was not refused before backend: %#v calls=%d/%d", current.Status, backend.acquire, backend.init)
+	}
+}
+
+func TestBootstrapDuplicateRequestIDIsRefusedBeforeBackend(t *testing.T) {
+	ctx := context.Background()
+	scheme := testScheme(t)
+	backend := &lifecycleBackendFake{}
+	spec := fabricv1alpha1.BootstrapRequestSpec{RequestID: "fabric-demo-duplicate", Fabric: fabricv1alpha1.BootstrapFabricBinding{Endpoint: "https://openbao-fabric-v2.txo-fabric-system.svc:8200", TLSAuthorityRef: "openbao-fabric-v2-ca", StorageIdentity: "pvc/openbao-fabric-v2-raft"}, Infra: fabricv1alpha1.InfraCustodyBinding{CustodyLocator: "fabric/recovery/demo", WorkloadIdentityRef: "fabric-lifecycle-controller"}}
+	request := &fabricv1alpha1.BootstrapRequest{ObjectMeta: metav1.ObjectMeta{Name: "openbao-fabric-v2"}, Spec: spec}
+	replay := &fabricv1alpha1.BootstrapRequest{ObjectMeta: metav1.ObjectMeta{Name: "bootstrap-replay"}, Spec: spec}
+	c := fake.NewClientBuilder().WithScheme(scheme).WithStatusSubresource(&fabricv1alpha1.BootstrapRequest{}).WithObjects(request, replay).Build()
+	r := &BootstrapRequestReconciler{Client: c, Scheme: scheme, Backend: backend}
+	if _, err := r.Reconcile(ctx, ctrl.Request{NamespacedName: clientKey(request)}); err != nil {
+		t.Fatal(err)
+	}
+	var current fabricv1alpha1.BootstrapRequest
+	if err := c.Get(ctx, clientKey(request), &current); err != nil {
+		t.Fatal(err)
+	}
+	if current.Status.Phase != "blocked" || backend.acquire != 0 || backend.init != 0 {
+		t.Fatalf("duplicate request ID reached backend: %#v calls=%d/%d", current.Status, backend.acquire, backend.init)
+	}
+}
+
+func TestBootstrapInitializingReplayIsRefusedBeforeBackend(t *testing.T) {
+	ctx := context.Background()
+	scheme := testScheme(t)
+	backend := &lifecycleBackendFake{}
+	spec := fabricv1alpha1.BootstrapRequestSpec{RequestID: "fabric-demo-resume", Fabric: fabricv1alpha1.BootstrapFabricBinding{Endpoint: "https://openbao-fabric-v2.txo-fabric-system.svc:8200", TLSAuthorityRef: "openbao-fabric-v2-ca", StorageIdentity: "pvc/openbao-fabric-v2-raft"}, Infra: fabricv1alpha1.InfraCustodyBinding{CustodyLocator: "fabric/recovery/demo", WorkloadIdentityRef: "fabric-lifecycle-controller"}}
+	request := &fabricv1alpha1.BootstrapRequest{ObjectMeta: metav1.ObjectMeta{Name: "openbao-fabric-v2"}, Spec: spec, Status: fabricv1alpha1.BootstrapRequestStatus{Phase: "initializing", BindingDigest: bootstrapBindingDigest(spec)}}
+	c := fake.NewClientBuilder().WithScheme(scheme).WithStatusSubresource(&fabricv1alpha1.BootstrapRequest{}).WithObjects(request).Build()
+	r := &BootstrapRequestReconciler{Client: c, Scheme: scheme, Backend: backend}
+	if _, err := r.Reconcile(ctx, ctrl.Request{NamespacedName: clientKey(request)}); err != nil {
+		t.Fatal(err)
+	}
+	var current fabricv1alpha1.BootstrapRequest
+	if err := c.Get(ctx, clientKey(request), &current); err != nil {
+		t.Fatal(err)
+	}
+	if current.Status.Phase != "blocked" || backend.acquire != 0 || backend.init != 0 {
+		t.Fatalf("initializing replay was not refused before backend: %#v calls=%d/%d", current.Status, backend.acquire, backend.init)
+	}
 }

@@ -49,6 +49,12 @@ func (DisabledLifecycleBackend) RetireApplication(context.Context, string, strin
 	return fmt.Errorf("lifecycle backend is not configured")
 }
 
+const (
+	canonicalBootstrapRequestName = "openbao-fabric-v2"
+	canonicalOpenBaoEndpoint      = "https://openbao-fabric-v2.txo-fabric-system.svc:8200"
+	canonicalOpenBaoStorage       = "pvc/openbao-fabric-v2-raft"
+)
+
 type BootstrapRequestReconciler struct {
 	client.Client
 	Scheme  *runtime.Scheme
@@ -64,10 +70,27 @@ func (r *BootstrapRequestReconciler) Reconcile(ctx context.Context, req ctrl.Req
 	if err := r.Get(ctx, req.NamespacedName, &request); err != nil {
 		return ctrl.Result{}, client.IgnoreNotFound(err)
 	}
+	// A completed request carries the only durable receipt and is safe to resume
+	// as a no-I/O terminal status. Blocked/retired requests are terminal too.
 	if request.Status.Phase == "initialized" || request.Status.Phase == "retired" || request.Status.Phase == "blocked" {
 		return ctrl.Result{}, nil
 	}
+	if request.Name != canonicalBootstrapRequestName || request.Spec.Fabric.Endpoint != canonicalOpenBaoEndpoint || request.Spec.Fabric.StorageIdentity != canonicalOpenBaoStorage {
+		return r.stopBootstrap(ctx, &request, "NonCanonicalTarget", "bootstrap is limited to the canonical openbao-fabric-v2 service and storage instance")
+	}
+	var requests fabricv1alpha1.BootstrapRequestList
+	if err := r.List(ctx, &requests); err != nil {
+		return ctrl.Result{}, err
+	}
+	for _, existing := range requests.Items {
+		if existing.Name != request.Name && existing.Spec.RequestID == request.Spec.RequestID {
+			return r.stopBootstrap(ctx, &request, "DuplicateRequestID", "another BootstrapRequest already uses this immutable ceremony identifier")
+		}
+	}
 	digest := bootstrapBindingDigest(request.Spec)
+	if request.Status.Phase == "initializing" {
+		return r.stopBootstrap(ctx, &request, "ReplayRefused", "an initializing request has no durable custody receipt; automatic replay is forbidden")
+	}
 	if request.Status.BindingDigest != "" && request.Status.BindingDigest != digest {
 		return r.stopBootstrap(ctx, &request, "BindingChanged", "immutable endpoint, storage, custody or request binding changed")
 	}
