@@ -4,3 +4,10 @@ kind: Kustomization
 namespace: argocd
 resources:
   - apps/txo-fabric.yaml
+labels:
+  - pairs:
+      vixens.io/domain: fabric
+      vixens.io/declared-by: fabric
+      vixens.io/workload-source: vixens-fabric
+    includeSelectors: false
+    includeTemplates: false
