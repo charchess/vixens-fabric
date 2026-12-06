@@ -58,7 +58,7 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: 24.11.1
+          node-version: 24.23.0
       - name: Verify and install Kustomize v5.4.3 (Linux amd64)
         run: |
           set -euo pipefail
@@ -116,7 +116,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: 24.11.1
+          node-version: 24.23.0
       - name: Verify and install Kustomize v5.4.3 (Linux amd64)
         run: |
           set -euo pipefail
@@ -162,7 +162,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: 24.11.1
+          node-version: 24.23.0
       - name: Run OpenFGA runtime hook contract
         run: node --test apps/60-services/txo-fabric/openfga/runtime/openfga-runtime-hook.test.mjs
 
@@ -173,7 +173,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: 24.11.1
+          node-version: 24.23.0
       - name: Run Client0 operator eligibility contract
         working-directory: apps/60-services/txo-fabric/operator
         run: go test ./internal/controller -run '^TestEvaluateClient0BootstrapEligibility$'
