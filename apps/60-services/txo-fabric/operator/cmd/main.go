@@ -74,6 +74,20 @@ func main() {
 		setupLog.Error(err, "unable to create AgentIdentity controller")
 		os.Exit(1)
 	}
+	// Lifecycle reconciliation is independently gated until the reviewed Infra
+	// workload-identity transport is compiled into the image. Disabled is safe:
+	// requests remain unconsumed rather than falling back to a static token.
+	if os.Getenv("TXO_FABRIC_LIFECYCLE_ENABLED") == "true" {
+		backend := controller.DisabledLifecycleBackend{}
+		if err := (&controller.BootstrapRequestReconciler{Client: mgr.GetClient(), Scheme: mgr.GetScheme(), Backend: backend}).SetupWithManager(mgr); err != nil {
+			setupLog.Error(err, "unable to create BootstrapRequest controller")
+			os.Exit(1)
+		}
+		if err := (&controller.ApplicationSecretRequestReconciler{Client: mgr.GetClient(), Scheme: mgr.GetScheme(), Backend: backend}).SetupWithManager(mgr); err != nil {
+			setupLog.Error(err, "unable to create ApplicationSecretRequest controller")
+			os.Exit(1)
+		}
+	}
 
 	if err := mgr.AddHealthzCheck("healthz", healthz.Ping); err != nil {
 		setupLog.Error(err, "unable to set up health check")
