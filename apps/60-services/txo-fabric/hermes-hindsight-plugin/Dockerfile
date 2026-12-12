@@ -29,7 +29,7 @@ RUN set -eux; \
 
 # A tiny independent distribution artifact, not a Hermes derivative. It is
 # executed only by the Kubernetes initContainer to copy its immutable payload.
-FROM alpine:3.21.3
+FROM alpine:3.25.0
 COPY --from=build /bundle /bundle
 RUN test -f /bundle/hindsight/plugin.yaml && \
     test -f /bundle/hindsight/__init__.py && \
