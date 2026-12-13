@@ -25,6 +25,9 @@ spec:
               )"
               test -n "$token"
               cp /openbao/config-source/server.hcl /openbao/config/server.hcl
+              # ConfigMap files are mode 0444.  Make the memory-backed copy
+              # writable before appending the in-memory Transit stanza.
+              chmod 0600 /openbao/config/server.hcl
               cat >> /openbao/config/server.hcl <<EOF
 
               seal "transit" {
