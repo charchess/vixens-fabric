@@ -47,6 +47,8 @@ test("dev selects the sole bootstrap identity, memory token, and strict Transit 
   assert.ok(cilium);
   assert.match(cilium, /matchName: openbao\.truxonline\.com/);
   assert.match(cilium, /port: "443"/);
+  assert.match(cilium, /port: "53"/);
+  assert.match(cilium, /rules:\n\s+dns:\n\s+- matchPattern: ['"]\*['"]/);
   assert.doesNotMatch(cilium, /toCIDR:/);
 });
 

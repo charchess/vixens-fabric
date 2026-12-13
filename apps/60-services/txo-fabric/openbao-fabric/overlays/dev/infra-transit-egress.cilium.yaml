@@ -26,6 +26,12 @@ spec:
               protocol: UDP
             - port: "53"
               protocol: TCP
+          # Cilium must parse the reply to populate the endpoint-scoped FQDN
+          # cache consumed by the HTTPS toFQDN rule below. DNS remains limited
+          # to kube-dns; this does not grant direct egress to arbitrary hosts.
+          rules:
+            dns:
+              - matchPattern: "*"
     - toFQDNs:
         - matchName: openbao.truxonline.com
       toPorts:
