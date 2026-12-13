@@ -5,6 +5,7 @@ resources:
   - ../../base
   - ../../transit-staged
   - infra-transit-egress.cilium.yaml
+  - infra-kubernetes-tokenreview.yaml
 patches:
   - target:
       group: apps
