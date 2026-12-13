@@ -1,58 +1,48 @@
-# OpenBao Fabric → Infra Transit seal (preflight only)
+# OpenBao Fabric → Infra Transit seal (dev selected)
 
-**BLOCKED: no runnable seal migration is selected.** This standalone
-Kustomization renders only `ServiceAccount/openbao-fabric-seal-bootstrap`.
-It is not referenced by any Fabric/TXO base, dev or prod overlay and
-has no role, TokenReview permission, projected JWT, Pod, egress or secret.
-Existing Shamir/Raft remains selected. No credentials are present.
+The development overlay selects this standalone Kustomization only for
+`ServiceAccount/openbao-fabric-seal-bootstrap`. Production does not reference
+it. The dev StatefulSet patch supplies the init-only JWT projection, strict
+FQDN egress, memory-only token/configuration, Transit seal, and one-time
+custody bootstrap; this directory deliberately remains limited to the
+identity object.
 
 ## Trust/identity contract — source names, never values
 
 - Namespace: `txo-fabric-system`; dedicated SA:
   `openbao-fabric-seal-bootstrap`, exclusive to bootstrap (never BFF,
   operator, ESO or tenant), `automountServiceAccountToken: false`.
-- Future **init-only** bound projection: file path `token`,
-  `audience: txo-fabric-infra-seal`, `expirationSeconds: 600`;
-  no projected token mounted to the running Fabric server.
-- Infra `auth/kubernetes/role/txo-fabric-seal-bootstrap` must be bound
-  only to that one namespace/SA/audience and a single Transit policy,
-  with TokenReview reviewer configured and tested against wrong issuer,
-  subject, namespace and audience.
-- Exact Infra Transit mount/key:
-  `transit/` / `txo-fabric-seal`.
-  The ONLY policy grants are:
-  `update transit/encrypt/txo-fabric-seal` and
-  `update transit/decrypt/txo-fabric-seal`.
-  No wildcard, KV read/list, `sys/*`, policy, auth or token creation,
-  root/recovery authority or unrelated Infra path.
+- Init-only bound projection: file path `token`,
+  `audience: txo-fabric-infra-seal`, `expirationSeconds: 600`; no projected
+  token is mounted to the running Fabric server.
+- The Infra role is bound only to the named namespace/SA/audience. Its policy
+  permits `update` only on `transit/encrypt/txo-fabric-seal`,
+  `transit/decrypt/txo-fabric-seal`, and create/update of
+  `kv/data/vixens/dev/apps/60-services/txo-fabric/openbao-fabric-recovery`.
+  It has no wildcard, KV read/list, `sys/*`, policy/auth/token administration,
+  root/recovery authority, or unrelated Infra path.
 - Infra Transit is a **seal-unwrapping dependency**, never a Fabric
   runtime KV, ESO store, ExternalSecret or tenant fallback.
 
-## Blocker and future opt-in architecture
+## Dev implementation and acceptance boundary
 
-The current canonical Infra `ClusterSecretStore/openbao` uses
-`http://nas.truxonline.com:8200`. That is NOT a verified TLS endpoint.
-This source cannot establish an exact trusted HTTPS endpoint, CA/SNI
-or private destination for Cilium egress. No `tls_skip_verify`, HTTP
-fallback, broad CIDR/DNS egress or guessed TLS address is allowed.
+The selected dev patch exchanges the bound JWT over verified Infra HTTPS, writes
+the narrow Transit token only to mode-0600 memory-backed `emptyDir`, and creates
+a runtime-only HCL `seal "transit"` stanza with `disable_renewal=false`. The
+Infra role must issue a periodic orphan token without an explicit maximum TTL;
+that external auth-role property is required for auto-unseal but cannot be
+created by this source. The token never reaches a Kubernetes Secret, ConfigMap,
+static source HCL, CI, logs, Raft PVC, or manifest environment.
 
-After **physical Infra HTTPS/CA/hostname/TokenReview evidence** and
-reviewed policy/key lifecycle, a separate authorized PR must add the
-runtime Pod implementation: hardened init container gets only the bound
-JWT, exchanges it over verified Infra HTTPS and writes its narrowly
-scoped periodic/orphan Transit token to mode-0600 **memory-backed**
-`emptyDir` for Fabric startup. The token must never reach a Kubernetes
-Secret, ConfigMap, source HCL, CI, logs, Raft PVC or normal env literal.
-The server uses a TLS-verified `seal "transit"` and its
-`disable_renewal=false` internal token renewal. Prove real OpenBao
-2.6.2 renewal and failure/re-auth lifecycle; **a file sink alone does
-not prove the server re-reads renewed tokens**. If periodic renewal
-cannot be established, NO-GO rather than a static token.
+The Cilium rule allows kube-dns plus only `openbao.truxonline.com:443`; there
+is no HTTP fallback, TLS bypass, broad CIDR/DNS egress, BFF/tenant egress, or
+Internet catch-all. Kubernetes NetworkPolicy limits a Pod, not an individual
+container, so that restriction applies to the entire dedicated Fabric Pod.
 
-Kubernetes NetworkPolicy limits a **Pod, not an individual container**.
-Only a proved private Infra HTTPS IP/port may be allowed for the
-dedicated Fabric Pod, combined with init-only JWT mount and strict
-Transit ACL; no BFF/tenant egress and no Internet catch-all.
+Source rendering does not prove the renewal/re-auth lifecycle or custody.
+Before calling the dev path accepted, prove OpenBao 2.6.2 renews the periodic
+Transit token, the server returns Ready after a Pod restart without manual
+unseal, and the authorized operator can read the recovery custody record.
 
 ## Seal migration is not initialization
 

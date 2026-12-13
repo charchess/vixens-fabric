@@ -1,0 +1,53 @@
+# Dev Transit auto-unseal contract
+
+Tracked by [#169](https://github.com/charchess/vixens-fabric/issues/169).
+
+## Purpose
+
+`openbao-fabric` in development must initialize once and subsequently return to
+`Ready` after a Pod restart without a human `unseal` operation. The only
+accepted mechanism is strict-TLS Transit auto-unseal against the existing
+Infra OpenBao service.
+
+## Non-negotiable boundaries
+
+- Development only; this contract does not alter production.
+- The Fabric Raft PVC keeps its existing identity and `Retain` lifecycle.
+- No recovery key, unseal share, Transit credential, CA private key or
+  Kubernetes credential is committed to Git or logged.
+- No static long-lived token reaches a Kubernetes Secret, ConfigMap, Raft PVC,
+  image, CI environment or normal container environment.
+- HTTP fallback, `tls_skip_verify`, wildcard Transit/KV permissions and broad
+  egress are forbidden.
+
+## Required trust chain
+
+1. Infra exposes a verified private HTTPS endpoint with a known hostname, SNI
+   and CA chain from the Fabric Pod network.
+2. A dedicated Fabric ServiceAccount obtains a short-lived projected JWT with
+   audience `txo-fabric-infra-seal`.
+3. Infra Kubernetes auth binds that exact namespace, ServiceAccount and
+   audience to a dedicated policy.
+4. That policy permits only `update` on
+   `transit/encrypt/txo-fabric-seal` and `transit/decrypt/txo-fabric-seal`,
+   plus create/update of
+   `kv/data/vixens/dev/apps/60-services/txo-fabric/openbao-fabric-recovery`
+   for the one-time recovery custody write.
+5. The running Fabric server uses a memory-backed, mode-0600 bootstrap
+   credential obtained by the init-only exchange; it is renewable and never
+   persisted in the Raft volume. The externally managed Kubernetes auth role
+   must issue an orphan periodic token with no explicit maximum TTL.
+
+## One-time initialization and acceptance
+
+Initialization is a separate custody ceremony. Its recovery material remains
+outside Kubernetes and Git. Once initialized, acceptance requires:
+
+1. Fabric OpenBao reports `initialized=true`, `sealed=false`, then `Ready`.
+2. A controlled StatefulSet Pod restart reaches `Ready` automatically.
+3. The Fabric Application is `Synced / Healthy`.
+4. The dedicated identity is proven denied for KV, `sys/*`, policy/auth/token
+   administration, unrelated Transit keys and invalid JWT/audience inputs.
+
+No source PR may claim this contract is implemented until those runtime proofs
+exist.

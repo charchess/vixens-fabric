@@ -1,25 +1,54 @@
-# OpenBao Fabric — private GitOps substrate and internal TLS (#3728)
+# OpenBao Fabric — private GitOps substrate and dev Transit auto-unseal (#169)
 
-**Current source-only increment:** internal TLS via namespace-scoped cert-manager
-issuance, with **no runtime client, ESO store, new Secret manifest or Fabric
-credential activation**. The source changes the existing server listener from
-HTTP to HTTPS **on the same private ClusterIP:8200**. Nothing is deployed or
-promoted by this PR. The physical instance is already initialized and unsealed
-according to issue #3728's separately recorded acceptance; that is **not** a
-live observation performed by this change.
+**Current source-only increment:** the development overlay now initializes an
+empty Fabric Raft store once and subsequently uses strict-TLS Infra Transit
+auto-unseal. It is source preparation only: no manifest is applied, no
+OpenBao instance is initialized by this change, and production remains on the
+existing Shamir configuration.
 
-## Infra Transit seal preflight (unselected, blocker active)
+## Dev Transit bootstrap and recovery custody
 
-OpenBao Fabric continues on **Shamir**. A separate
-[`transit-staged`](transit-staged/README.md) Kustomization contains
-only the future dedicated, non-human bootstrap ServiceAccount. No
-normal dev/prod overlay references it; no Pod, token, role, policy,
-NetworkPolicy egress or seal configuration changes here.
-**Source readiness remains blocked**: Infra's currently declared
-endpoint is HTTP, not a verified TLS endpoint with known CA/SNI and
-private IP. The existing Fabric server must not be restarted into
-a speculative Transit seal. The distinct future Shamir→Transit
-ceremony needs explicit human approval and a verified Raft restore.
+The dev overlay selects the dedicated
+`ServiceAccount/openbao-fabric-seal-bootstrap` with automatic token mounting
+disabled. Only the `transit-login` init container mounts a projected JWT with
+`audience: txo-fabric-infra-seal` and a 600-second expiry. It exchanges that
+JWT with Infra Kubernetes auth for the dedicated policy, then writes the
+resulting Transit token and rendered server HCL to mode-0600
+`emptyDir.medium: Memory` files. The Infra role must issue a periodic orphan
+Transit token with no explicit maximum TTL; the committed source cannot create
+that role property. No Secret, ConfigMap, Raft PVC, image, static environment
+value or Git source carries that credential.
+
+The generated HCL supplies only the verified `https://openbao.truxonline.com:443`
+endpoint, SNI `openbao.truxonline.com`, Transit mount `transit/`, key
+`txo-fabric-seal`, `disable_renewal = false`, and
+`tls_skip_verify = false`. A scoped Cilium policy allows only kube-dns and
+that FQDN on TCP/443; it contains no CIDR, broad egress, HTTP fallback, or
+other Fabric client grant.
+
+After the server is reachable, the custody sidecar checks whether it is
+already initialized. An initialized PVC is restart-only: it never calls
+`operator init`, unseal, rekey, or reads recovery material. On an empty PVC,
+it initializes with five recovery shares and threshold three, then writes the
+single JSON response once (`cas=0`) to the Infra KV v2 path
+`vixens/dev/apps/60-services/txo-fabric/openbao-fabric-recovery`; that path is
+outside Kubernetes and Git. The sidecar retries custody write failures while
+holding the response only in process memory.
+
+There is no atomic OpenBao-init plus remote-custody transaction. A Pod/node
+loss after OpenBao has committed initialization but before the KV write
+succeeds can leave retained state without recoverable material. Treat that as
+an explicit stop condition: do not reinitialize, unseal, or delete the PVC;
+require an approved destructive-recovery decision. Runtime acceptance still
+requires the custody record read-back by an authorized operator, positive
+initialization/Ready evidence, a controlled Pod restart proving automatic
+unseal, and negative Infra-policy tests.
+
+## Production boundary
+
+`overlays/prod` does not select the ServiceAccount, projected JWT, Transit
+seal, custody sidecar, memory token, or Cilium FQDN policy. It remains Shamir
+until a separate production-approved migration.
 
 ## Namespace-local trust chain and rollout boundaries
 
@@ -61,16 +90,15 @@ ceremony needs explicit human approval and a verified Raft restore.
 - One `quay.io/openbao/openbao:2.6.2` StatefulSet and single-node Raft on
   `data-openbao-fabric-0`, 5Gi RWO `truenas-iscsi-retain`,
   claim retention policy Retain/Retain. **Never delete/prune PVC/PV.**
-  No init/unseal automation, HA or forced scheduling.
+  Dev-only initialization and Transit auto-unseal are limited to the custody
+  contract above; HA and forced scheduling are not introduced.
 - Private `Service/openbao-fabric` ClusterIP TCP/8200, exact-selector
-  NetworkPolicy with `ingress: []` and `egress: []`, plus namespace
-  default-deny. This PR grants **zero network clients** including cert-manager
-  (which uses the Kubernetes API to issue Secrets, not a connection to
-  the OpenBao listener). No Hermes/BFF/browser/bridge connectivity.
+  NetworkPolicy with `ingress: []` and dev egress constrained by the Cilium
+  Transit rule. No Hermes/BFF/browser/bridge connectivity.
 - `runAsNonRoot=true`, numeric UID 100, GID 1000, fsGroup 1000,
   seccomp RuntimeDefault, drop ALL, no privilege escalation, read-only
-  rootfs and writable `emptyDir` scratch at `/tmp`. No workload token
-  automount, new ServiceAccount or additional privilege.
+  rootfs and writable `emptyDir` scratch at `/tmp`. Pod token automount remains
+  disabled; only the init-only projected seal JWT is mounted.
 - Existing Infra `ClusterSecretStore/openbao` and four historical TXO
   ExternalSecrets remain **unaltered**. Neither this TLS Secret nor the CA
   is an OpenBao runtime credential or an ESO Fabric store. No Infra fallback.

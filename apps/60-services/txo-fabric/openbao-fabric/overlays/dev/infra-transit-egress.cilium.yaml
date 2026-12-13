@@ -1,0 +1,34 @@
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: openbao-fabric-infra-transit
+  namespace: txo-fabric-system
+  labels:
+    app.kubernetes.io/name: openbao-fabric
+    app.kubernetes.io/component: seal-bootstrap
+    app.kubernetes.io/part-of: txo-fabric
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: openbao-fabric
+      app.kubernetes.io/component: secret-plane
+  enableDefaultDeny:
+    egress: true
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: UDP
+            - port: "53"
+              protocol: TCP
+    - toFQDNs:
+        - matchName: openbao.truxonline.com
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP

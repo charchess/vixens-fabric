@@ -1,0 +1,135 @@
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: openbao-fabric
+  namespace: txo-fabric-system
+spec:
+  template:
+    spec:
+      serviceAccountName: openbao-fabric-seal-bootstrap
+      initContainers:
+        - name: transit-login
+          image: quay.io/openbao/openbao:2.6.2
+          imagePullPolicy: IfNotPresent
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              umask 077
+              token="$(
+                BAO_ADDR="https://openbao.truxonline.com:443" \
+                BAO_TLS_SERVER_NAME="openbao.truxonline.com" \
+                /usr/bin/bao write -field=token auth/kubernetes/login \
+                  role="txo-fabric-seal-bootstrap" \
+                  jwt="$(cat /var/run/secrets/infra-seal/token)"
+              )"
+              test -n "$token"
+              cp /openbao/config-source/server.hcl /openbao/config/server.hcl
+              cat >> /openbao/config/server.hcl <<EOF
+
+              seal "transit" {
+                address            = "https://openbao.truxonline.com:443"
+                token              = "$token"
+                disable_renewal    = "false"
+                key_name           = "txo-fabric-seal"
+                mount_path         = "transit/"
+                tls_server_name    = "openbao.truxonline.com"
+                tls_skip_verify    = "false"
+              }
+              EOF
+              printf '%s' "$token" > /seal-runtime/transit-token
+              chown 100:1000 /openbao/config/server.hcl /seal-runtime/transit-token
+              chmod 0600 /openbao/config/server.hcl /seal-runtime/transit-token
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: config-source
+              mountPath: /openbao/config-source
+              readOnly: true
+            - name: config
+              mountPath: /openbao/config
+            - name: infra-seal-jwt
+              mountPath: /var/run/secrets/infra-seal
+              readOnly: true
+            - name: seal-runtime
+              mountPath: /seal-runtime
+      containers:
+        - name: openbao
+          volumeMounts:
+            - name: config
+              mountPath: /openbao/config
+              readOnly: true
+        - name: custody-bootstrap
+          image: quay.io/openbao/openbao:2.6.2
+          imagePullPolicy: IfNotPresent
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              umask 077
+              export BAO_ADDR="https://127.0.0.1:8200"
+              export BAO_CACERT="/openbao/ca/tls.crt"
+              export BAO_TLS_SERVER_NAME="openbao-fabric.txo-fabric-system.svc"
+              transit_token="$(cat /seal-runtime/transit-token)"
+              status_file="/tmp/openbao-status.json"
+              until /usr/bin/bao status -format=json > "$status_file" 2>/dev/null || test -s "$status_file"; do sleep 2; done
+              if grep -Eq '"initialized"[[:space:]]*:[[:space:]]*true' "$status_file"; then
+                exec sleep infinity
+              fi
+              init="$(/usr/bin/bao operator init -format=json -recovery-shares=5 -recovery-threshold=3)"
+              test -n "$init"
+              until printf '%s' "$init" | \
+                BAO_ADDR="https://openbao.truxonline.com:443" \
+                BAO_TLS_SERVER_NAME="openbao.truxonline.com" \
+                BAO_TOKEN="$transit_token" \
+                /usr/bin/bao kv put -cas=0 \
+                  kv/vixens/dev/apps/60-services/txo-fabric/openbao-fabric-recovery recovery.json=-; do
+                sleep 5
+              done
+              unset init transit_token
+              exec sleep infinity
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: seal-runtime
+              mountPath: /seal-runtime
+              readOnly: true
+            - name: scratch
+              mountPath: /tmp
+            - name: tls
+              mountPath: /openbao/tls
+              readOnly: true
+            - name: ca
+              mountPath: /openbao/ca
+              readOnly: true
+      volumes:
+        - name: config
+          configMap: null
+          emptyDir:
+            medium: Memory
+            sizeLimit: 1Mi
+        - name: config-source
+          configMap:
+            name: openbao-fabric-config
+            defaultMode: 0444
+        - name: infra-seal-jwt
+          projected:
+            defaultMode: 0400
+            sources:
+              - serviceAccountToken:
+                  path: token
+                  audience: txo-fabric-infra-seal
+                  expirationSeconds: 600
+        - name: ca
+          secret:
+            secretName: openbao-fabric-ca
+            defaultMode: 0444
+        - name: seal-runtime
+          emptyDir:
+            medium: Memory
+            sizeLimit: 1Mi
