@@ -18,9 +18,16 @@ test("dev selects the sole bootstrap identity, memory token, and strict Transit 
   const serviceAccount = document(yaml, "ServiceAccount", "openbao-fabric-seal-bootstrap");
   const statefulSet = document(yaml, "StatefulSet", "openbao-fabric");
   const cilium = document(yaml, "CiliumNetworkPolicy", "openbao-fabric-infra-transit");
+  const auditPvc = document(yaml, "PersistentVolumeClaim", "openbao-fabric-audit");
   assert.ok(serviceAccount);
   assert.match(serviceAccount, /automountServiceAccountToken: false/);
   assert.ok(statefulSet);
+  assert.ok(auditPvc);
+  assert.match(auditPvc, /storageClassName: storage-rwo-retain/);
+  assert.match(auditPvc, /storage: 1Gi/);
+  assert.match(auditPvc, /Prune=false,Delete=false/);
+  assert.match(statefulSet, /claimName: openbao-fabric-audit/);
+  assert.match(statefulSet, /mountPath: \/openbao\/audit/);
   for (const required of [
     "serviceAccountName: openbao-fabric-seal-bootstrap",
     "automountServiceAccountToken: false",
