@@ -13,7 +13,7 @@ identity object.
   `openbao-fabric-seal-bootstrap`, exclusive to bootstrap (never BFF,
   operator, ESO or tenant), `automountServiceAccountToken: false`.
 - Init-only bound projection: file path `token`,
-  `audience: txo-fabric-infra-seal`, `expirationSeconds: 600`; no projected
+  `audience: https://192.168.208.221:6443`, `expirationSeconds: 600`; no projected
   token is mounted to the running Fabric server.
 - The Infra role is bound only to the named namespace/SA/audience. Its policy
   permits `update` only on `transit/encrypt/txo-fabric-seal`,

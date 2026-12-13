@@ -25,7 +25,7 @@ test("dev selects the sole bootstrap identity, memory token, and strict Transit 
     "serviceAccountName: openbao-fabric-seal-bootstrap",
     "automountServiceAccountToken: false",
     "name: infra-seal-jwt",
-    "audience: txo-fabric-infra-seal",
+    "audience: https://192.168.208.221:6443",
     "expirationSeconds: 600",
     "name: seal-runtime",
     "medium: Memory",

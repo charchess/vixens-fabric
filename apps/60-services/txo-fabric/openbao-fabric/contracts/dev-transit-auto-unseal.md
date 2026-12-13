@@ -28,7 +28,7 @@ Infra OpenBao service.
    its DNS L7 parser so `openbao.truxonline.com` enters the endpoint-scoped
    FQDN cache used by the HTTPS `toFQDNs` allowlist.
 3. A dedicated Fabric ServiceAccount obtains a short-lived projected JWT with
-   audience `txo-fabric-infra-seal`.
+   API-server audience `https://192.168.208.221:6443`.
 4. Infra Kubernetes auth binds that exact namespace, ServiceAccount and
    audience to a dedicated policy.
 5. That policy permits only `update` on
