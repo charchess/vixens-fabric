@@ -151,7 +151,8 @@ def main() -> int:
     legacy_warning = ROOT / "scripts/warn-legacy-identifiers.py"
     if legacy_warning.exists() or "warn-legacy-identifiers.py" in validate:
         raise AssertionError("legacy identifier warning path must remain removed")
-    forbidden_legacy_literals = ("synelia-recovery", "-recovery")
+    forbidden_legacy_literals = ("synelia-recovery",)
+    forbidden_legacy_recovery = re.compile(r"(?<!openbao-fabric)-recovery(?:[/'\"\\s]|$)")
     for source in ROOT.rglob("*"):
         if source == Path(__file__) or not source.is_file() or ".git" in source.parts:
             continue
@@ -159,7 +160,7 @@ def main() -> int:
             content = source.read_text()
         except UnicodeDecodeError:
             continue
-        if any(literal in content for literal in forbidden_legacy_literals):
+        if any(literal in content for literal in forbidden_legacy_literals) or forbidden_legacy_recovery.search(content):
             raise AssertionError(f"{source.relative_to(ROOT)} retains a forbidden legacy identifier")
     require_in_order(
         validate,

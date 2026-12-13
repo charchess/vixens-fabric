@@ -29,10 +29,14 @@ Infra OpenBao service.
 3. Infra Kubernetes auth binds that exact namespace, ServiceAccount and
    audience to a dedicated policy.
 4. That policy permits only `update` on
-   `transit/encrypt/txo-fabric-seal` and `transit/decrypt/txo-fabric-seal`.
+   `transit/encrypt/txo-fabric-seal` and `transit/decrypt/txo-fabric-seal`,
+   plus create/update of
+   `kv/data/vixens/dev/apps/60-services/txo-fabric/openbao-fabric-recovery`
+   for the one-time recovery custody write.
 5. The running Fabric server uses a memory-backed, mode-0600 bootstrap
    credential obtained by the init-only exchange; it is renewable and never
-   persisted in the Raft volume.
+   persisted in the Raft volume. The externally managed Kubernetes auth role
+   must issue an orphan periodic token with no explicit maximum TTL.
 
 ## One-time initialization and acceptance
 
