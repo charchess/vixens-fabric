@@ -1,0 +1,22 @@
+---
+# Dev-only audit sink.  It is independent from Raft data and retained so an
+# automatic Pod replacement cannot erase the only bootstrap/audit evidence.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: openbao-fabric-audit
+  namespace: txo-fabric-system
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+    argocd.argoproj.io/sync-wave: "-4"
+  labels:
+    app.kubernetes.io/component: secret-plane-audit
+    app.kubernetes.io/name: openbao-fabric
+    app.kubernetes.io/part-of: txo-fabric
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: storage-rwo-retain
+  resources:
+    requests:
+      storage: 1Gi
