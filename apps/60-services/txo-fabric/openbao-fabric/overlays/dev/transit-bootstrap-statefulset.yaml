@@ -123,7 +123,11 @@ spec:
             sources:
               - serviceAccountToken:
                   path: token
-                  audience: txo-fabric-infra-seal
+                  # Client-JWT reviewer mode: this must equal the dev API
+                  # server audience, so OpenBao can use this short-lived
+                  # token for the TokenReview request without storing a
+                  # reviewer JWT.  It is dev-overlay-only.
+                  audience: https://192.168.208.221:6443
                   expirationSeconds: 600
         - name: ca
           secret:

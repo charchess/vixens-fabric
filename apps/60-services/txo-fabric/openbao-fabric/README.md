@@ -11,7 +11,7 @@ existing Shamir configuration.
 The dev overlay selects the dedicated
 `ServiceAccount/openbao-fabric-seal-bootstrap` with automatic token mounting
 disabled. Only the `transit-login` init container mounts a projected JWT with
-`audience: txo-fabric-infra-seal` and a 600-second expiry. It exchanges that
+the dev API-server audience (`https://192.168.208.221:6443`) and a 600-second expiry. It exchanges that
 JWT with Infra Kubernetes auth for the dedicated policy, then writes the
 resulting Transit token and rendered server HCL to mode-0600
 `emptyDir.medium: Memory` files. The Infra role must issue a periodic orphan
