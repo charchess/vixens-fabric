@@ -44,7 +44,15 @@ test("dev selects the sole bootstrap identity, memory token, and strict Transit 
     'BAO_TLS_SERVER_NAME="openbao.truxonline.com"',
   ]) assert.match(statefulSet, new RegExp(required.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
   for (const forbidden of [/tls_skip_verify\s*=\s*"true"/, /http:\/\//, /kind: Secret/, /BAO_TOKEN\n/, /token = "s\./]) assert.doesNotMatch(yaml, forbidden);
+  const tokenReviewRole = document(yaml, "ClusterRole", "openbao-fabric-seal-bootstrap-tokenreview");
+  const tokenReviewBinding = document(yaml, "ClusterRoleBinding", "openbao-fabric-seal-bootstrap-tokenreview");
   assert.ok(cilium);
+  assert.ok(tokenReviewRole);
+  assert.ok(tokenReviewBinding);
+  assert.match(tokenReviewRole, /resources:\n\s+- tokenreviews/);
+  assert.match(tokenReviewRole, /verbs:\n\s+- create/);
+  assert.match(tokenReviewBinding, /name: openbao-fabric-seal-bootstrap/);
+  assert.match(tokenReviewBinding, /namespace: txo-fabric-system/);
   assert.match(cilium, /matchName: openbao\.truxonline\.com/);
   assert.match(cilium, /port: "443"/);
   assert.match(cilium, /port: "53"/);
@@ -66,5 +74,5 @@ test("bootstrap script treats existing state as restart-only and custody write a
 
 test("production remains Shamir-only and does not select dev bootstrap authority", () => {
   const yaml = render(`${canonical}/overlays/prod`);
-  for (const forbidden of ["openbao-fabric-seal-bootstrap", "openbao-fabric-infra-transit", "seal-runtime", "auth/kubernetes/login", 'seal "transit"']) assert.doesNotMatch(yaml, new RegExp(forbidden.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+  for (const forbidden of ["openbao-fabric-seal-bootstrap", "openbao-fabric-seal-bootstrap-tokenreview", "openbao-fabric-infra-transit", "seal-runtime", "auth/kubernetes/login", 'seal "transit"']) assert.doesNotMatch(yaml, new RegExp(forbidden.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
 });
