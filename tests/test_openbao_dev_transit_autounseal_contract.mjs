@@ -29,6 +29,7 @@ test("dev selects the sole bootstrap identity, memory token, and strict Transit 
     "expirationSeconds: 600",
     "name: seal-runtime",
     "medium: Memory",
+    "chmod 0600 /openbao/config/server.hcl",
     "chmod 0600 /openbao/config/server.hcl /seal-runtime/transit-token",
     'address            = "https://openbao.truxonline.com:443"',
     'key_name           = "txo-fabric-seal"',
