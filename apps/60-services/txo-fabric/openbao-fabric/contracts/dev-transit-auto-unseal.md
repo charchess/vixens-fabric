@@ -24,16 +24,19 @@ Infra OpenBao service.
 
 1. Infra exposes a verified private HTTPS endpoint with a known hostname, SNI
    and CA chain from the Fabric Pod network.
-2. A dedicated Fabric ServiceAccount obtains a short-lived projected JWT with
+2. The dev Cilium policy permits DNS only to kube-dns on TCP/UDP 53 and enables
+   its DNS L7 parser so `openbao.truxonline.com` enters the endpoint-scoped
+   FQDN cache used by the HTTPS `toFQDNs` allowlist.
+3. A dedicated Fabric ServiceAccount obtains a short-lived projected JWT with
    audience `txo-fabric-infra-seal`.
-3. Infra Kubernetes auth binds that exact namespace, ServiceAccount and
+4. Infra Kubernetes auth binds that exact namespace, ServiceAccount and
    audience to a dedicated policy.
-4. That policy permits only `update` on
+5. That policy permits only `update` on
    `transit/encrypt/txo-fabric-seal` and `transit/decrypt/txo-fabric-seal`,
    plus create/update of
    `kv/data/vixens/dev/apps/60-services/txo-fabric/openbao-fabric-recovery`
    for the one-time recovery custody write.
-5. The running Fabric server uses a memory-backed, mode-0600 bootstrap
+6. The running Fabric server uses a memory-backed, mode-0600 bootstrap
    credential obtained by the init-only exchange; it is renewable and never
    persisted in the Raft volume. The externally managed Kubernetes auth role
    must issue an orphan periodic token with no explicit maximum TTL.
