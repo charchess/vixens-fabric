@@ -6,6 +6,7 @@ resources:
   - ../../transit-staged
   - infra-transit-egress.cilium.yaml
   - infra-kubernetes-tokenreview.yaml
+  - infra-kubernetes-enrollment-job.yaml
   - storage/audit-pvc.yaml
 patches:
   - target:

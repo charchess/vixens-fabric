@@ -18,6 +18,7 @@ test("dev selects the sole bootstrap identity, memory token, and strict Transit 
   const serviceAccount = document(yaml, "ServiceAccount", "openbao-fabric-seal-bootstrap");
   const statefulSet = document(yaml, "StatefulSet", "openbao-fabric");
   const cilium = document(yaml, "CiliumNetworkPolicy", "openbao-fabric-infra-transit");
+  const enrollment = document(yaml, "Job", "openbao-fabric-infra-kubernetes-enrollment");
   const auditPvc = document(yaml, "PersistentVolumeClaim", "openbao-fabric-audit");
   assert.ok(serviceAccount);
   assert.match(serviceAccount, /automountServiceAccountToken: false/);
@@ -58,6 +59,22 @@ test("dev selects the sole bootstrap identity, memory token, and strict Transit 
   const tokenReviewRole = document(yaml, "ClusterRole", "openbao-fabric-seal-bootstrap-tokenreview");
   const tokenReviewBinding = document(yaml, "ClusterRoleBinding", "openbao-fabric-seal-bootstrap-tokenreview");
   assert.ok(cilium);
+  assert.ok(enrollment);
+  for (const required of [
+    "namespace: external-secrets",
+    "argocd.argoproj.io/hook: PreSync",
+    'argocd.argoproj.io/sync-wave: "-6"',
+    "HookSucceeded,BeforeHookCreation",
+    "automountServiceAccountToken: false",
+    "secretName: openbao-fabric-enrollment",
+    "name: kube-root-ca.crt",
+    "auth/kubernetes/config",
+    'kubernetes_host="https://192.168.208.221:6443"',
+    'BAO_ADDR="https://openbao.truxonline.com:443"',
+    'BAO_TLS_SERVER_NAME="openbao.truxonline.com"',
+    "disable_local_ca_jwt=true",
+  ]) assert.match(enrollment, new RegExp(required.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+  for (const forbidden of [/tls_skip_verify/, /http:\/\//, /transit\//, /kv\//, /token_reviewer_jwt/, /serviceAccountName:/]) assert.doesNotMatch(enrollment, forbidden);
   assert.ok(tokenReviewRole);
   assert.ok(tokenReviewBinding);
   assert.match(tokenReviewRole, /resources:\n\s+- tokenreviews/);
