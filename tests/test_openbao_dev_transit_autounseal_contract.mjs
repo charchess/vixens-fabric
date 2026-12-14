@@ -18,6 +18,7 @@ test("dev selects the sole bootstrap identity, memory token, and strict Transit 
   const serviceAccount = document(yaml, "ServiceAccount", "openbao-fabric-seal-bootstrap");
   const statefulSet = document(yaml, "StatefulSet", "openbao-fabric");
   const cilium = document(yaml, "CiliumNetworkPolicy", "openbao-fabric-infra-transit");
+  const enrollmentSecret = document(yaml, "ExternalSecret", "openbao-fabric-infra-kubernetes-enrollment");
   const enrollment = document(yaml, "Job", "openbao-fabric-infra-kubernetes-enrollment");
   const auditPvc = document(yaml, "PersistentVolumeClaim", "openbao-fabric-audit");
   assert.ok(serviceAccount);
@@ -59,6 +60,19 @@ test("dev selects the sole bootstrap identity, memory token, and strict Transit 
   const tokenReviewRole = document(yaml, "ClusterRole", "openbao-fabric-seal-bootstrap-tokenreview");
   const tokenReviewBinding = document(yaml, "ClusterRoleBinding", "openbao-fabric-seal-bootstrap-tokenreview");
   assert.ok(cilium);
+  assert.ok(enrollmentSecret);
+  for (const required of [
+    "namespace: external-secrets",
+    'argocd.argoproj.io/sync-wave: "-7"',
+    "name: openbao",
+    "kind: ClusterSecretStore",
+    "name: openbao-fabric-enrollment",
+    "creationPolicy: Owner",
+    "deletionPolicy: Delete",
+    "key: vixens/dev/apps/60-services/txo-fabric/openbao-fabric/bootstrap",
+    "property: infra_kubernetes_enrollment_token",
+  ]) assert.match(enrollmentSecret, new RegExp(required.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+  for (const forbidden of [/terraform/i, /openbao_bootstrap_token_path/, /kind: Secret/]) assert.doesNotMatch(enrollmentSecret, forbidden);
   assert.ok(enrollment);
   for (const required of [
     "namespace: external-secrets",

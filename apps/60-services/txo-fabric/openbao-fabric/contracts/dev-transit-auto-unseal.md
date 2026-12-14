@@ -16,10 +16,12 @@ Infra OpenBao service.
 - No recovery key, unseal share, Transit credential, CA private key or
   Kubernetes credential is committed to Git or logged.
 - The Transit credential is never stored in a Kubernetes Secret, ConfigMap,
-  Raft PVC, image, CI environment or normal container environment.  The only
-  exception is a distinct, short-lived **dev enrollment token** injected by
-  Terraform into `external-secrets/openbao-fabric-enrollment` before Argo
-  starts.  Its sole policy capability is updating the dev
+  Raft PVC, image, CI environment or normal container environment. The only
+  exception is a distinct, short-lived **dev enrollment token** projected by
+  Fabric's `ExternalSecret` into `external-secrets/openbao-fabric-enrollment`.
+  Terraform injects only the generic `external-secrets/openbao-token` seed;
+  Fabric owns the remote enrollment record, its ESO projection and lifecycle.
+  The enrollment token's sole policy capability is updating the dev
   `auth/kubernetes/config` trust tuple; it cannot read KV, use Transit, manage
   auth/policy/token state, or access Fabric runtime data.
 - HTTP fallback, `tls_skip_verify`, wildcard Transit/KV permissions and broad
@@ -46,13 +48,15 @@ Infra OpenBao service.
    credential obtained by the init-only exchange; it is renewable and never
    persisted in the Raft volume. The externally managed Kubernetes auth role
    must issue an orphan periodic token with no explicit maximum TTL.
-7. Before the StatefulSet is applied, a Fabric-owned Argo `PreSync` Job in the
-   pre-existing `external-secrets` namespace uses the separate enrollment
-   token over strict HTTPS/SNI to replace only the Infra Kubernetes-auth host
-   and CA with the current dev API tuple.  It mounts no Kubernetes API token,
-   runs only in development, and is removed after success.  Terraform remains
-   owner only of the out-of-Git bootstrap Secret; GitOps owns the enrollment
-   action and Fabric lifecycle.
+7. Before the StatefulSet is applied, Fabric's `ExternalSecret` resolves the
+   separate enrollment token through the existing ESO/OpenBao connection. Its
+   subsequent Fabric-owned Argo `PreSync` Job in the pre-existing
+   `external-secrets` namespace uses that projection over strict HTTPS/SNI to
+   replace only the Infra Kubernetes-auth host and CA with the current dev API
+   tuple. It mounts no Kubernetes API token, runs only in development, and is
+   removed after success. Terraform remains owner only of the out-of-Git
+   generic bootstrap Secret; GitOps owns the Fabric enrollment identity,
+   projection, action and lifecycle.
 
 ## One-time initialization and acceptance
 
