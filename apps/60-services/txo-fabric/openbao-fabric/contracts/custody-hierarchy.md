@@ -10,14 +10,17 @@ break-glass recovery custody.
 ```text
 OpenBao Infra
   transit/keys/txo-fabric-seal
-  kv/vixens/dev/fabric/vaults/openbao-fabric/recovery-v2
+  kv/vixens/dev/fabric/vaults/openbao-fabric/index
+  kv/vixens/dev/fabric/vaults/openbao-fabric/generations/<cluster-id>
       -> OpenBao Fabric Raft/audit and tenant secret plane
 ```
 
 ## Record contract
 
-The dev record is created once with KV v2 CAS=0 on an empty-PVC
-initialization. It contains:
+An empty-PVC initialization creates an immutable KV v2 generation whose name is
+the new OpenBao `cluster_id`; it is not an incrementing filename. The
+non-secret `index` then advances with a CAS version to point at that generation.
+The generation record contains:
 
 - `schema_version=2`;
 - `vault_id=openbao-fabric` and `environment=dev`;
@@ -25,14 +28,21 @@ initialization. It contains:
 - `custody_class=break-glass-only`;
 - the OpenBao initialization response as `recovery.json`.
 
+The index contains only `schema_version`, `vault_id`, `active_generation`,
+`active_vault_id` and `custody_class`. It contains no recovery material. A
+restart of the same Raft PVC never enters this flow. A truly new vault creates
+a new immutable generation; failed pre-index writes can be resumed by metadata
+lookup without reading the recovery package.
+
 The initialization response is secret custody. It must never enter Git,
 Kubernetes Secrets, ConfigMaps, ESO, logs, a PVC, a container environment or a
 tenant record.
 
 ## Runtime prohibition
 
-The Fabric bootstrap identity can create the exact record but cannot read or
-list it. The Fabric Pod never reads recovery material for startup, restart or
+The Fabric bootstrap identity can create generations and read only the
+non-secret index/generation metadata; it cannot read or list recovery data.
+The Fabric Pod never reads recovery material for startup, restart or
 auto-unseal. Transit auto-unseal uses the short-lived, renewable identity in
 the memory-backed seal configuration.
 

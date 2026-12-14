@@ -83,12 +83,27 @@ spec:
               fi
               init="$(/usr/bin/bao operator init -format=json -recovery-shares=5 -recovery-threshold=3)"
               test -n "$init"
-              until printf '%s' "$init" | \
+              generation=""
+              until test -n "$generation"; do
+                /usr/bin/bao status -format=json > "$status_file" 2>/dev/null || true
+                generation="$(sed -n 's/.*"cluster_id"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$status_file")"
+                test -n "$generation" || sleep 2
+              done
+              custody_root="kv/vixens/dev/fabric/vaults/openbao-fabric"
+              generation_path="$custody_root/generations/$generation"
+              index_path="$custody_root/index"
+              infra_bao() {
                 BAO_ADDR="https://openbao.truxonline.com:443" \
                 BAO_TLS_SERVER_NAME="openbao.truxonline.com" \
                 BAO_TOKEN="$transit_token" \
-                /usr/bin/bao kv put -cas=0 \
-                  kv/vixens/dev/fabric/vaults/openbao-fabric/recovery-v2 \
+                /usr/bin/bao "$@"
+              }
+              # A crash after the immutable generation write but before the
+              # non-secret index update is recoverable: metadata may be read,
+              # but the recovery package itself is never read by this Pod.
+              if ! infra_bao kv metadata get "$generation_path" >/dev/null 2>&1; then
+                until printf '%s' "$init" | infra_bao kv put -cas=0 \
+                  "$generation_path" \
                   schema_version=2 \
                   vault_id=openbao-fabric \
                   environment=dev \
@@ -96,9 +111,20 @@ spec:
                   transit_key_ref=txo-fabric-seal \
                   custody_class=break-glass-only \
                   recovery.json=-; do
+                  infra_bao kv metadata get "$generation_path" >/dev/null 2>&1 && break
+                  sleep 5
+                done
+              fi
+              until index_version="$(infra_bao kv metadata get -field=current_version "$index_path" 2>/dev/null || printf 0)"; \
+                infra_bao kv put -cas="$index_version" "$index_path" \
+                  schema_version=2 \
+                  vault_id=openbao-fabric \
+                  active_generation="$generation" \
+                  active_vault_id="$generation" \
+                  custody_class=break-glass-only; do
                 sleep 5
               done
-              unset init transit_token
+              unset init transit_token generation custody_root generation_path index_path index_version
               exec sleep infinity
           securityContext:
             allowPrivilegeEscalation: false

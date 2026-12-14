@@ -47,7 +47,9 @@ test("dev selects the sole bootstrap identity, memory token, and strict Transit 
     'disable_renewal    = "false"',
     "auth/kubernetes/login",
     "txo-fabric-seal-bootstrap",
-    "kv/vixens/dev/fabric/vaults/openbao-fabric/recovery-v2",
+    "kv/vixens/dev/fabric/vaults/openbao-fabric",
+    "generation_path=\"$custody_root/generations/$generation\"",
+    "index_path=\"$custody_root/index\"",
     "operator init -format=json -recovery-shares=5 -recovery-threshold=3",
     'BAO_ADDR="https://openbao.truxonline.com:443"',
     'BAO_TLS_SERVER_NAME="openbao.truxonline.com"',
@@ -76,6 +78,11 @@ test("bootstrap script treats existing state as restart-only and custody write a
     '"initialized"[[:space:]]*:[[:space:]]*true',
     "operator init -format=json -recovery-shares=5 -recovery-threshold=3",
     "-cas=0",
+    '"cluster_id"',
+    "kv metadata get \"$generation_path\"",
+    "kv metadata get -field=current_version \"$index_path\"",
+    "active_generation=\"$generation\"",
+    "active_vault_id=\"$generation\"",
     "schema_version=2",
     "vault_id=openbao-fabric",
     "environment=dev",
@@ -84,7 +91,7 @@ test("bootstrap script treats existing state as restart-only and custody write a
     "custody_class=break-glass-only",
     "recovery.json=-",
   ]) assert.match(source, new RegExp(required.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
-  for (const forbidden of [/operator unseal/, /operator rekey/, /tls_skip_verify\s*=\s*"true"/, /BAO_SKIP_VERIFY/, /kubectl/, /curl/]) assert.doesNotMatch(source, forbidden);
+  for (const forbidden of [/operator unseal/, /operator rekey/, /kv get .*generation_path/, /tls_skip_verify\s*=\s*"true"/, /BAO_SKIP_VERIFY/, /kubectl/, /curl/]) assert.doesNotMatch(source, forbidden);
 });
 
 test("production remains Shamir-only and does not select dev bootstrap authority", () => {

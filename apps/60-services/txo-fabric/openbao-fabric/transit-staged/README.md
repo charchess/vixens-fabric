@@ -18,7 +18,9 @@ identity object.
 - The Infra role is bound only to the named namespace/SA/audience. Its policy
   permits `update` only on `transit/encrypt/txo-fabric-seal`,
   `transit/decrypt/txo-fabric-seal`, and create/update of
-  `kv/data/vixens/dev/fabric/vaults/openbao-fabric/recovery-v2`.
+  immutable `kv/data/vixens/dev/fabric/vaults/openbao-fabric/generations/*`
+  plus its non-secret `index`. It may read only their metadata, never a
+  recovery package.
   It has no wildcard, KV read/list, `sys/*`, policy/auth/token administration,
   root/recovery authority, or unrelated Infra path.
 - Infra Transit is a **seal-unwrapping dependency**, never a Fabric
