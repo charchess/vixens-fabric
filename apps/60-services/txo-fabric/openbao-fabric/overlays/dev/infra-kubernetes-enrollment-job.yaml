@@ -1,6 +1,7 @@
 ---
-# Terraform injects this dev-only credential before it creates the Argo root.
-# This hook is the only workload allowed to use it. It replaces the external
+# Fabric obtains this dev-only credential through its ExternalSecret, using the
+# generic Terraform bootstrap seed only through ESO. This hook is the only
+# workload allowed to use the projected credential. It replaces the external
 # Infra Kubernetes-auth CA after a disposable Talos cluster is rebuilt; it is
 # not a Transit credential, ESO credential, or Fabric runtime secret.
 apiVersion: batch/v1
