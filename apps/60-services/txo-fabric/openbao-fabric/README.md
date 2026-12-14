@@ -31,12 +31,13 @@ already initialized. An initialized PVC is restart-only: it never calls
 `operator init`, unseal, rekey, or reads recovery material. On an empty PVC,
 it initializes with five recovery shares and threshold three, then writes the
 single JSON response once (`cas=0`) to the Infra KV v2 path
-`vixens/dev/fabric/vaults/openbao-fabric/recovery-v2`; that path is outside
-Kubernetes and Git. The record carries `schema_version=2`, the logical vault
-identifier, environment, seal type, Transit-key reference and
-`custody_class=break-glass-only` alongside the initialization response. The
-sidecar retries custody write failures while holding the response only in
-process memory.
+`vixens/dev/fabric/vaults/openbao-fabric/generations/<cluster-id>`; that path
+is outside Kubernetes and Git. The non-secret sibling `index` points to the
+active immutable generation using a CAS update. The generation carries
+`schema_version=2`, the logical vault identifier, environment, seal type,
+Transit-key reference and `custody_class=break-glass-only` alongside the
+initialization response. The sidecar retries custody/index write failures while
+holding the response only in process memory.
 
 The prior v1 record at
 `vixens/dev/apps/60-services/txo-fabric/openbao-fabric-recovery` is legacy

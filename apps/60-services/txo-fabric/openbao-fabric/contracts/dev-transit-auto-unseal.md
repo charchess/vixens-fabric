@@ -33,9 +33,10 @@ Infra OpenBao service.
    audience to a dedicated policy.
 5. That policy permits only `update` on
  `transit/encrypt/txo-fabric-seal` and `transit/decrypt/txo-fabric-seal`,
- plus create/update of
-   `kv/data/vixens/dev/fabric/vaults/openbao-fabric/recovery-v2`
-   for the one-time recovery custody write.
+   plus create/update of immutable generation records below
+   `kv/data/vixens/dev/fabric/vaults/openbao-fabric/generations/*`, and the
+   bounded CAS update of its non-secret `index`. It may read only the matching
+   KV metadata, never recovery data.
 6. The running Fabric server uses a memory-backed, mode-0600 bootstrap
    credential obtained by the init-only exchange; it is renewable and never
    persisted in the Raft volume. The externally managed Kubernetes auth role
