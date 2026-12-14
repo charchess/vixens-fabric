@@ -32,9 +32,9 @@ Infra OpenBao service.
 4. Infra Kubernetes auth binds that exact namespace, ServiceAccount and
    audience to a dedicated policy.
 5. That policy permits only `update` on
-   `transit/encrypt/txo-fabric-seal` and `transit/decrypt/txo-fabric-seal`,
-   plus create/update of
-   `kv/data/vixens/dev/apps/60-services/txo-fabric/openbao-fabric-recovery`
+ `transit/encrypt/txo-fabric-seal` and `transit/decrypt/txo-fabric-seal`,
+ plus create/update of
+   `kv/data/vixens/dev/fabric/vaults/openbao-fabric/recovery-v2`
    for the one-time recovery custody write.
 6. The running Fabric server uses a memory-backed, mode-0600 bootstrap
    credential obtained by the init-only exchange; it is renewable and never
@@ -54,3 +54,13 @@ outside Kubernetes and Git. Once initialized, acceptance requires:
 
 No source PR may claim this contract is implemented until those runtime proofs
 exist.
+
+## Custody boundary
+
+The custody record is not an auto-unseal input.  The runtime identity may
+create the record exactly once during an empty-PVC initialization, but it has
+no read/list capability and the Fabric Pod never reads recovery material at
+startup.  Normal restart recovery uses only the short-lived Transit identity.
+The record carries only the versioned vault/seal metadata and the initialization
+response; it is break-glass custody in Infra, not an ESO source or tenant
+secret plane.

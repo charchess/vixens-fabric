@@ -18,7 +18,7 @@ identity object.
 - The Infra role is bound only to the named namespace/SA/audience. Its policy
   permits `update` only on `transit/encrypt/txo-fabric-seal`,
   `transit/decrypt/txo-fabric-seal`, and create/update of
-  `kv/data/vixens/dev/apps/60-services/txo-fabric/openbao-fabric-recovery`.
+  `kv/data/vixens/dev/fabric/vaults/openbao-fabric/recovery-v2`.
   It has no wildcard, KV read/list, `sys/*`, policy/auth/token administration,
   root/recovery authority, or unrelated Infra path.
 - Infra Transit is a **seal-unwrapping dependency**, never a Fabric
@@ -50,6 +50,11 @@ See [the OpenBao Fabric operational runbook](../../../../../docs/troubleshooting
 for the separate approved migration ceremony, Raft/PVC retention,
 downtime, old Shamir shares with `unseal -migrate`, automatic unseal
 post-restart acceptance, recovery-key limitation and rollback stop points.
+
+The custody record is write-only to the Fabric bootstrap identity. It is not a
+runtime unseal fallback: after the one-time `operator init`, a restart obtains
+only a fresh bounded Transit token and never reads recovery material from
+Infra.
 
 References:
 - https://openbao.org/docs/configuration/seal/transit/
