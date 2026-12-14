@@ -26,6 +26,9 @@ spec:
         app.kubernetes.io/name: openbao-fabric-infra-kubernetes-enrollment
         app.kubernetes.io/component: bootstrap
         app.kubernetes.io/part-of: txo-fabric
+        vixens.io/domain: fabric
+        vixens.io/layer: service
+        vixens.io/owner: txo-fabric
     spec:
       automountServiceAccountToken: false
       restartPolicy: Never
@@ -33,6 +36,8 @@ spec:
         runAsNonRoot: true
         runAsUser: 100
         runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
         seccompProfile:
           type: RuntimeDefault
       containers:
@@ -80,7 +85,7 @@ spec:
         - name: enrollment-token
           secret:
             secretName: openbao-fabric-enrollment
-            defaultMode: 0400
+            defaultMode: 0440
         - name: kubernetes-ca
           configMap:
             name: kube-root-ca.crt
