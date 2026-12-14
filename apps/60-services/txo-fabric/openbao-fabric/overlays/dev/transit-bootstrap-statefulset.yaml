@@ -88,7 +88,14 @@ spec:
                 BAO_TLS_SERVER_NAME="openbao.truxonline.com" \
                 BAO_TOKEN="$transit_token" \
                 /usr/bin/bao kv put -cas=0 \
-                  kv/vixens/dev/apps/60-services/txo-fabric/openbao-fabric-recovery recovery.json=-; do
+                  kv/vixens/dev/fabric/vaults/openbao-fabric/recovery-v2 \
+                  schema_version=2 \
+                  vault_id=openbao-fabric \
+                  environment=dev \
+                  seal_type=transit \
+                  transit_key_ref=txo-fabric-seal \
+                  custody_class=break-glass-only \
+                  recovery.json=-; do
                 sleep 5
               done
               unset init transit_token

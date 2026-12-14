@@ -47,7 +47,7 @@ test("dev selects the sole bootstrap identity, memory token, and strict Transit 
     'disable_renewal    = "false"',
     "auth/kubernetes/login",
     "txo-fabric-seal-bootstrap",
-    "kv/vixens/dev/apps/60-services/txo-fabric/openbao-fabric-recovery",
+    "kv/vixens/dev/fabric/vaults/openbao-fabric/recovery-v2",
     "operator init -format=json -recovery-shares=5 -recovery-threshold=3",
     'BAO_ADDR="https://openbao.truxonline.com:443"',
     'BAO_TLS_SERVER_NAME="openbao.truxonline.com"',
@@ -76,6 +76,12 @@ test("bootstrap script treats existing state as restart-only and custody write a
     '"initialized"[[:space:]]*:[[:space:]]*true',
     "operator init -format=json -recovery-shares=5 -recovery-threshold=3",
     "-cas=0",
+    "schema_version=2",
+    "vault_id=openbao-fabric",
+    "environment=dev",
+    "seal_type=transit",
+    "transit_key_ref=txo-fabric-seal",
+    "custody_class=break-glass-only",
     "recovery.json=-",
   ]) assert.match(source, new RegExp(required.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
   for (const forbidden of [/operator unseal/, /operator rekey/, /tls_skip_verify\s*=\s*"true"/, /BAO_SKIP_VERIFY/, /kubectl/, /curl/]) assert.doesNotMatch(source, forbidden);
