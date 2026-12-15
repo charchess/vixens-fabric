@@ -16,6 +16,9 @@ class FabricDevOperatorContractTest(unittest.TestCase):
             "TXO_FABRIC_OPENFGA_STORES_ENABLED\n          value: \"false\"",
             "TXO_FABRIC_PRIVATE_BRIDGE_ENABLED\n          value: \"false\"",
             "name: txo-fabric-operator-egress",
+            "name: txo-fabric-operator-kubernetes-api-egress",
+            "serviceName: kubernetes",
+            "port: \"443\"",
         ):
             self.assertIn(required, rendered)
         self.assertNotIn("name: txo-ai-gateway-admin", rendered)

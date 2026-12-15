@@ -8,6 +8,8 @@ resources:
   - ../../operator/config/rbac
   - ../../operator/config/network
   - ../../operator/config/manager
+  # The dev cluster does not provide production's cluster-wide API egress.
+  - operator-kubernetes-api-egress.cilium.yaml
 patches:
   - target:
       group: apps
