@@ -23,6 +23,14 @@ test("dev selects the sole bootstrap identity, memory token, and strict Transit 
   const auditPvc = document(yaml, "PersistentVolumeClaim", "openbao-fabric-audit");
   assert.ok(serviceAccount);
   assert.match(serviceAccount, /automountServiceAccountToken: false/);
+  for (const requiredDevSecretPlaneIdentity of [
+    "name: txo-fabric-eso",
+    "name: txo-fabric-eso-tokenrequest",
+    "resourceNames:\n  - txo-fabric-eso",
+    "name: openbao-fabric-kubernetes-reviewer",
+    "resources:\n  - tokenreviews",
+    "name: openbao-fabric-eso-clients",
+  ]) assert.match(yaml, new RegExp(requiredDevSecretPlaneIdentity.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
   assert.ok(statefulSet);
   assert.ok(auditPvc);
   assert.match(auditPvc, /storageClassName: storage-rwo-retain/);
