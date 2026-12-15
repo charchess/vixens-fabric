@@ -1,0 +1,27 @@
+---
+# Fabric declares the Kubernetes trust anchor it needs. Infra owns the
+# OpenBao endpoint, auth mount, credentials, and generic reconciliation.
+# Presence requests Ensure; deletion requests Revoke.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: openbao-fabric-cluster-trust-anchor-request
+  namespace: txo-fabric-system
+  labels:
+    app.kubernetes.io/name: openbao-fabric-cluster-trust-anchor-request
+    app.kubernetes.io/component: cluster-trust-anchor-request
+    app.kubernetes.io/part-of: txo-fabric
+    vixens.io/domain: fabric
+    vixens.io/layer: service
+    vixens.io/owner: txo-fabric
+    vixens.io/environment: dev
+    vixens.io/contract: openbao-cluster-trust-anchor-v1
+    vixens.io/reconciled-by: infra
+data:
+  contractVersion: v1
+  lifecycle: Ensure
+  clusterIdentity: vixens-dev
+  kubernetesHost: https://192.168.208.221:6443
+  kubernetesCAConfigMapNamespace: txo-fabric-system
+  kubernetesCAConfigMapName: kube-root-ca.crt
+  kubernetesCAConfigMapKey: ca.crt
