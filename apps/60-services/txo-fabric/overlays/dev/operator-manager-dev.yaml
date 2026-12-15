@@ -1,0 +1,21 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: txo-fabric-operator
+  namespace: txo-fabric-system
+spec:
+  template:
+    spec:
+      containers:
+        - name: manager
+          env:
+            - "$patch": replace
+            - name: TXO_FABRIC_OPENFGA_STORES_ENABLED
+              value: "false"
+            - name: TXO_FABRIC_OPENFGA_TENANT_ALLOWLIST
+              value: ""
+            - name: TXO_FABRIC_PRIVATE_BRIDGE_ENABLED
+              value: "false"
+            - name: TXO_FABRIC_PRIVATE_BRIDGE_K8S_ISSUER
+              value: ""

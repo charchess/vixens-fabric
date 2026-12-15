@@ -3,5 +3,16 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - ../../base
-  # Empty private POC; no runtime credentials or clients.
+  # Dev retains its Transit/auto-unseal OpenBao implementation.
   - ../../openbao-fabric/overlays/dev
+  - ../../operator/config/rbac
+  - ../../operator/config/network
+  - ../../operator/config/manager
+patches:
+  - target:
+      group: apps
+      version: v1
+      kind: Deployment
+      name: txo-fabric-operator
+      namespace: txo-fabric-system
+    path: operator-manager-dev.yaml
