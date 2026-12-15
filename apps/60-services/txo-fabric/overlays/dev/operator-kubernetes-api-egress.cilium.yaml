@@ -12,11 +12,7 @@ spec:
     matchLabels:
       app.kubernetes.io/name: txo-fabric-operator
   egress:
-    - toServices:
-        - k8sService:
-            namespace: default
-            serviceName: kubernetes
-      toPorts:
-        - ports:
-            - port: "443"
-              protocol: TCP
+    # Cilium's service translation does not identify the Talos API datapath.
+    # Use the provider entity, scoped to this operator only.
+    - toEntities:
+        - kube-apiserver
