@@ -63,6 +63,7 @@ test("dev selects the sole bootstrap identity, memory token, and strict Transit 
   assert.ok(enrollmentSecret);
   for (const required of [
     "namespace: external-secrets",
+    "argocd.argoproj.io/hook: PreSync",
     'argocd.argoproj.io/sync-wave: "-7"',
     "name: openbao",
     "kind: ClusterSecretStore",
