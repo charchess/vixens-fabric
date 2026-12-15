@@ -4,6 +4,7 @@ kind: Kustomization
 resources:
   - ../../base
   - ../../transit-staged
+  - secret-plane
   - infra-transit-egress.cilium.yaml
   - infra-kubernetes-tokenreview.yaml
   - infra-kubernetes-enrollment.externalsecret.yaml
