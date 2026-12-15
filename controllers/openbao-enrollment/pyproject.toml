@@ -1,0 +1,8 @@
+[project]
+name = "openbao-enrollment-controller"
+version = "0.1.0"
+description = "Generic, fail-closed OpenBao enrollment controller core"
+requires-python = ">=3.13"
+
+[tool.unittest]
+start-directory = "tests"
