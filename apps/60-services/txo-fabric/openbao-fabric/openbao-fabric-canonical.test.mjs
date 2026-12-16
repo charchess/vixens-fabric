@@ -53,3 +53,40 @@ test("legacy desired-state retirement is source-only and reserved for Electra de
   assert.match(retirement, /No PVC\/PV prune or deletion/);
   assert.match(retirement, /No migration or preservation/);
 });
+
+test("dev first-boot config installs only the fixed application bootstrap boundary", async () => {
+  const source = await read(`${canonical}/overlays/dev/transit-bootstrap-statefulset.yaml`);
+  assert.match(source, /secrets enable -path=fabric -version=2 kv/);
+  assert.match(source, /auth enable kubernetes/);
+  assert.match(source, /policy write txo-fabric-dev-app-seeder/);
+  assert.match(source, /policy write txo-fabric-dev-app-eso/);
+  assert.match(source, /auth\/kubernetes\/role\/txo-fabric-dev-app-seeder/);
+  assert.match(source, /auth\/kubernetes\/role\/txo-fabric-dev-app-eso/);
+  const paths = [...source.matchAll(/path "([^"]+)"/g)].map(match => match[1]);
+  assert.deepEqual(paths, [
+    "fabric/data/vixens/dev/apps/60-services/txo-fabric/webui-bff",
+    "fabric/data/vixens/dev/apps/60-services/txo-ai-gateway",
+    "fabric/data/vixens/dev/apps/60-services/txo-fabric/webui-bff",
+    "fabric/data/vixens/dev/apps/60-services/txo-ai-gateway",
+  ]);
+  assert.doesNotMatch(source, /fabric\/data\/vixens\/dev\/\*|sys\/\*|capabilities = \[\"\*\"\]/);
+  assert.match(source, /unset root_token/);
+  assert.doesNotMatch(source, /root_token.*(Secret|ConfigMap|PVC|volumeMount)/i);
+});
+
+
+test("dev Fabric application wrappers stay private and consume only Fabric OpenBao records", async () => {
+  const yaml = render("apps/60-services/txo-fabric/overlays/dev");
+  assert.equal(countNamedKind(yaml, "Ingress", "txo-fabric-webui-bff"), 0);
+  assert.equal(countNamedKind(yaml, "Database", "txo-ai-gateway-database"), 1);
+  assert.equal(countNamedKind(yaml, "Database", "txo-fabric-webui"), 1);
+  assert.doesNotMatch(yaml, /vixens\/prod\/|OPENROUTER_API_KEY|fabric\.truxonline\.com|fabrik\.truxonline\.com/);
+  assert.match(yaml, /name: openbao-fabric-store/);
+  assert.match(yaml, /key: vixens\/dev\/apps\/60-services\/txo-fabric\/webui-bff/);
+  assert.match(yaml, /key: vixens\/dev\/apps\/60-services\/txo-ai-gateway/);
+  const deployment = yaml.split("\n---\n").find(document => document.includes("kind: Deployment\n") && document.includes("  name: txo-fabric-webui-bff\n"));
+  assert.ok(deployment);
+  assert.match(deployment, /name: TXO_WEBUI_BFF_BROWSER_ENABLED\n\s+value: "false"/);
+  assert.match(deployment, /name: TXO_FABRIC_PRIVATE_BRIDGE_ENABLED\n\s+value: "false"/);
+  assert.match(yaml, /model_list: \[\]/);
+});

@@ -1,0 +1,74 @@
+---
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../../webui
+  - credentials.yaml
+  - migrate-job.yaml
+  - migrate-networkpolicy.yaml
+patches:
+  - target:
+      group: external-secrets.io
+      version: v1
+      kind: SecretStore
+      name: openbao-fabric-webui-bff-runtime-store
+      namespace: txo-fabric-system
+    patch: |-
+      $patch: delete
+      apiVersion: external-secrets.io/v1
+      kind: SecretStore
+      metadata:
+        name: openbao-fabric-webui-bff-runtime-store
+        namespace: txo-fabric-system
+  - target:
+      group: external-secrets.io
+      version: v1
+      kind: ExternalSecret
+      name: txo-fabric-webui-bff-runtime-credentials-dedicated
+      namespace: txo-fabric-system
+    patch: |-
+      $patch: delete
+      apiVersion: external-secrets.io/v1
+      kind: ExternalSecret
+      metadata:
+        name: txo-fabric-webui-bff-runtime-credentials-dedicated
+        namespace: txo-fabric-system
+  - target:
+      group: networking.k8s.io
+      version: v1
+      kind: Ingress
+      name: txo-fabric-webui-bff
+      namespace: txo-fabric-system
+    patch: |-
+      $patch: delete
+      apiVersion: networking.k8s.io/v1
+      kind: Ingress
+      metadata:
+        name: txo-fabric-webui-bff
+        namespace: txo-fabric-system
+  - target:
+      group: cilium.io
+      version: v2
+      kind: CiliumNetworkPolicy
+      name: txo-fabric-webui-bff-oidc-egress
+      namespace: txo-fabric-system
+    patch: |-
+      $patch: delete
+      apiVersion: cilium.io/v2
+      kind: CiliumNetworkPolicy
+      metadata:
+        name: txo-fabric-webui-bff-oidc-egress
+        namespace: txo-fabric-system
+  - target:
+      group: apps
+      version: v1
+      kind: Deployment
+      name: txo-fabric-webui-bff
+      namespace: txo-fabric-system
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/env/0/value
+        value: "false"
+      - op: replace
+        path: /spec/template/spec/containers/0/env/1/value
+        value: "false"

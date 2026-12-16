@@ -1,0 +1,71 @@
+---
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../../gateway
+configMapGenerator:
+  - name: txo-ai-gateway-config
+    namespace: txo-fabric-system
+    behavior: replace
+    files:
+      - config.yaml=litellm-config.yaml
+patches:
+  - target:
+      group: external-secrets.io
+      version: v1
+      kind: ExternalSecret
+      name: txo-ai-gateway-postgresql
+      namespace: databases
+    patch: |-
+      - op: replace
+        path: /spec/secretStoreRef
+        value:
+          name: openbao-fabric-store
+          kind: SecretStore
+      - op: replace
+        path: /spec/data/0/remoteRef/key
+        value: vixens/dev/apps/60-services/txo-ai-gateway
+      - op: replace
+        path: /spec/data/1/remoteRef/key
+        value: vixens/dev/apps/60-services/txo-ai-gateway
+  - target:
+      group: external-secrets.io
+      version: v1
+      kind: ExternalSecret
+      name: txo-ai-gateway-runtime
+      namespace: txo-fabric-system
+    patch: |-
+      - op: replace
+        path: /spec/secretStoreRef
+        value:
+          name: openbao-fabric-store
+          kind: SecretStore
+      - op: replace
+        path: /spec/data/0/remoteRef/key
+        value: vixens/dev/apps/60-services/txo-ai-gateway
+      - op: replace
+        path: /spec/data/1/remoteRef/key
+        value: vixens/dev/apps/60-services/txo-ai-gateway
+      - op: replace
+        path: /spec/data/2/remoteRef/key
+        value: vixens/dev/apps/60-services/txo-ai-gateway
+      - op: replace
+        path: /spec/data/3/remoteRef/key
+        value: vixens/dev/apps/60-services/txo-ai-gateway
+      - op: remove
+        path: /spec/data/4
+  - target:
+      group: external-secrets.io
+      version: v1
+      kind: ExternalSecret
+      name: txo-ai-gateway-admin
+      namespace: txo-fabric-system
+    patch: |-
+      - op: replace
+        path: /spec/secretStoreRef
+        value:
+          name: openbao-fabric-store
+          kind: SecretStore
+      - op: replace
+        path: /spec/data/0/remoteRef/key
+        value: vixens/dev/apps/60-services/txo-ai-gateway
