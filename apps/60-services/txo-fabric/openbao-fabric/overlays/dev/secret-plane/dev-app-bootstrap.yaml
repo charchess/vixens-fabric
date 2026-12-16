@@ -9,6 +9,7 @@ metadata:
     vixens.io/layer: service
     vixens.io/owner: txo-fabric
   annotations:
+    argocd.argoproj.io/hook: PreSync
     argocd.argoproj.io/sync-wave: "-3"
 automountServiceAccountToken: false
 ---
