@@ -5,3 +5,4 @@ resources:
   - deployment.yaml
   - networkpolicy.yaml
   - external-secrets.yaml
+  - migration-job.yaml
