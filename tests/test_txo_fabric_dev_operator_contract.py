@@ -23,6 +23,10 @@ class FabricDevOperatorContractTest(unittest.TestCase):
         self.assertNotIn("name: txo-ai-gateway-admin", rendered)
         self.assertIn("name: openbao-fabric-seal-bootstrap", rendered)
         self.assertIn("name: openbao-fabric-infra-kubernetes-enrollment", rendered)
+        self.assertIn("kind: PostgreSQLProfile", rendered)
+        self.assertIn("name: postgresql-shared", rendered)
+        self.assertIn("namespace: databases", rendered)
+        self.assertNotIn("name: fabric-smoke", rendered)
 
 
 if __name__ == "__main__":
