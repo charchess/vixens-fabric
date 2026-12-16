@@ -23,9 +23,8 @@ metadata:
     vixens.io/layer: service
     vixens.io/owner: txo-fabric
   annotations:
-    argocd.argoproj.io/hook: PreSync
-    argocd.argoproj.io/sync-wave: "-2"
-    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation,HookSucceeded
+    # Normal Sync: OpenBao CA and StatefulSet must exist before this seeder.
+    argocd.argoproj.io/sync-wave: "5"
 spec:
   backoffLimit: 2
   template:
