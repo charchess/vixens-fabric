@@ -4,6 +4,10 @@ kind: ServiceAccount
 metadata:
   name: txo-fabric-dev-app-seeder
   namespace: txo-fabric-system
+  labels:
+    vixens.io/domain: fabric
+    vixens.io/layer: service
+    vixens.io/owner: txo-fabric
   annotations:
     argocd.argoproj.io/sync-wave: "-3"
 automountServiceAccountToken: false
@@ -13,6 +17,10 @@ kind: Job
 metadata:
   name: txo-fabric-dev-app-bootstrap
   namespace: txo-fabric-system
+  labels:
+    vixens.io/domain: fabric
+    vixens.io/layer: service
+    vixens.io/owner: txo-fabric
   annotations:
     argocd.argoproj.io/hook: PreSync
     argocd.argoproj.io/sync-wave: "-2"
