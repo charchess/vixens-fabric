@@ -5,6 +5,7 @@ resources:
   - eso-identity.yaml
   - openbao-fabric-store.yaml
   - dev-app-bootstrap.yaml
+  - dev-app-bootstrap-networkpolicy.yaml
   - eso-tokenrequest-rbac.yaml
   - kubernetes-reviewer.yaml
   - openbao-client-networkpolicy.yaml
