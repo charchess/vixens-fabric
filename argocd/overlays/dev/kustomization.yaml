@@ -5,6 +5,7 @@ namespace: argocd
 resources:
   # Hermes UMI is a separate stateful persona deployment, not Fabric runtime.
   - apps/txo-fabric.yaml
+  - apps/txo-fabric-openfga-database.yaml
 labels:
   - pairs:
       vixens.io/domain: fabric
