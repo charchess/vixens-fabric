@@ -136,6 +136,7 @@ def main() -> int:
     application_revisions = {
         ROOT / "argocd/overlays/dev/apps/hermes-umi.yaml": "main",
         ROOT / "argocd/overlays/dev/apps/txo-fabric.yaml": "main",
+        ROOT / "argocd/overlays/dev/apps/txo-fabric-openfga-database.yaml": "main",
         ROOT / "argocd/overlays/prod/apps/txo-fabric.yaml": "prod-stable",
     }
     application_paths = sorted((ROOT / "argocd").glob("overlays/*/apps/*.yaml"))
