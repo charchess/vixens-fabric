@@ -7,6 +7,8 @@ resources:
   - ../../openbao-fabric/overlays/dev
   - ../../openfga/runtime/overlays/dev
   - ../../operator/config/rbac
+  - gateway
+  - webui
   - ../../operator/config/network
   - ../../operator/config/manager
   # Tenant persistence contract: no tenant is activated by this profile alone.

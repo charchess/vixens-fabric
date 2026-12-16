@@ -1,0 +1,26 @@
+---
+apiVersion: external-secrets.io/v1
+kind: SecretStore
+metadata:
+  name: openbao-fabric-store
+  namespace: txo-fabric-system
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  provider:
+    vault:
+      server: https://openbao-fabric.txo-fabric-system.svc:8200
+      path: fabric
+      version: v2
+      caProvider:
+        type: Secret
+        name: openbao-fabric-ca
+        key: tls.crt
+      auth:
+        kubernetes:
+          mountPath: kubernetes
+          role: txo-fabric-dev-app-eso
+          serviceAccountRef:
+            name: txo-fabric-eso
+            audiences:
+              - https://kubernetes.default.svc

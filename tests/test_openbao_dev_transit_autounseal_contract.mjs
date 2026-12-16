@@ -64,7 +64,7 @@ test("dev selects the sole bootstrap identity, memory token, and strict Transit 
     'BAO_ADDR="https://openbao.truxonline.com:443"',
     'BAO_TLS_SERVER_NAME="openbao.truxonline.com"',
   ]) assert.match(statefulSet, new RegExp(required.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
-  for (const forbidden of [/tls_skip_verify\s*=\s*"true"/, /http:\/\//, /kind: Secret/, /BAO_TOKEN\n/, /token = "s\./]) assert.doesNotMatch(yaml, forbidden);
+  for (const forbidden of [/tls_skip_verify\s*=\s*"true"/, /http:\/\//, /^kind: Secret$/m, /BAO_TOKEN\n/, /token = "s\./]) assert.doesNotMatch(yaml, forbidden);
   const tokenReviewRole = document(yaml, "ClusterRole", "openbao-fabric-seal-bootstrap-tokenreview");
   const tokenReviewBinding = document(yaml, "ClusterRoleBinding", "openbao-fabric-seal-bootstrap-tokenreview");
   assert.ok(cilium);

@@ -83,6 +83,40 @@ spec:
               fi
               init="$(/usr/bin/bao operator init -format=json -recovery-shares=5 -recovery-threshold=3)"
               test -n "$init"
+              # The initial root token exists only in this process. Use the
+              # one-time initialization window to install the fixed dev app
+              # bootstrap boundary, then discard it without persistence.
+              root_token="$(printf '%s' "$init" | sed -n 's/.*"root_token"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p')"
+              test -n "$root_token"
+              fabric_bao() { BAO_TOKEN="$root_token" /usr/bin/bao "$@"; }
+              if ! fabric_bao secrets list -format=json | grep -q '"fabric/"'; then
+                fabric_bao secrets enable -path=fabric -version=2 kv
+              fi
+              if ! fabric_bao auth list -format=json | grep -q '"kubernetes/"'; then
+                fabric_bao auth enable kubernetes
+              fi
+              cat > /tmp/dev-app-seeder.hcl <<'POLICY'
+              path "fabric/data/vixens/dev/apps/60-services/txo-fabric/webui-bff" {
+                capabilities = ["create", "read", "update"]
+              }
+              path "fabric/data/vixens/dev/apps/60-services/txo-ai-gateway" {
+                capabilities = ["create", "read", "update"]
+              }
+              POLICY
+              cat > /tmp/dev-app-eso.hcl <<'POLICY'
+              path "fabric/data/vixens/dev/apps/60-services/txo-fabric/webui-bff" {
+                capabilities = ["read"]
+              }
+              path "fabric/data/vixens/dev/apps/60-services/txo-ai-gateway" {
+                capabilities = ["read"]
+              }
+              POLICY
+              fabric_bao policy write txo-fabric-dev-app-seeder /tmp/dev-app-seeder.hcl
+              fabric_bao policy write txo-fabric-dev-app-eso /tmp/dev-app-eso.hcl
+              fabric_bao write auth/kubernetes/role/txo-fabric-dev-app-seeder bound_service_account_names=txo-fabric-dev-app-seeder bound_service_account_namespaces=txo-fabric-system policies=txo-fabric-dev-app-seeder audience=https://kubernetes.default.svc token_ttl=10m token_max_ttl=30m
+              fabric_bao write auth/kubernetes/role/txo-fabric-dev-app-eso bound_service_account_names=txo-fabric-eso bound_service_account_namespaces=txo-fabric-system policies=txo-fabric-dev-app-eso audience=https://kubernetes.default.svc token_ttl=10m token_max_ttl=30m
+              rm -f /tmp/dev-app-seeder.hcl /tmp/dev-app-eso.hcl
+              unset root_token
               generation=""
               until test -n "$generation"; do
                 /usr/bin/bao status -format=json > "$status_file" 2>/dev/null || true
