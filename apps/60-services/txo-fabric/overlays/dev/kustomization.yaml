@@ -8,6 +8,8 @@ resources:
   - ../../operator/config/rbac
   - ../../operator/config/network
   - ../../operator/config/manager
+  # Tenant persistence contract: no tenant is activated by this profile alone.
+  - operator-profiles-dev
   # The dev cluster does not provide production's cluster-wide API egress.
   - operator-kubernetes-api-egress.cilium.yaml
 patches:
