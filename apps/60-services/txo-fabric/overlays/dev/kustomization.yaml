@@ -5,6 +5,7 @@ resources:
   - ../../base
   # Dev retains its Transit/auto-unseal OpenBao implementation.
   - ../../openbao-fabric/overlays/dev
+  - ../../openfga/runtime/overlays/dev
   - ../../operator/config/rbac
   - ../../operator/config/network
   - ../../operator/config/manager
