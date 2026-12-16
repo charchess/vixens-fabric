@@ -70,7 +70,7 @@ test("dev selects the sole bootstrap identity, memory token, and strict Transit 
   assert.ok(cilium);
   assert.ok(enrollmentSecret);
   for (const required of [
-    "namespace: external-secrets",
+    "namespace: txo-fabric-system",
     "argocd.argoproj.io/hook: PreSync",
     'argocd.argoproj.io/sync-wave: "-7"',
     "name: openbao",
@@ -84,7 +84,7 @@ test("dev selects the sole bootstrap identity, memory token, and strict Transit 
   for (const forbidden of [/terraform/i, /openbao_bootstrap_token_path/, /kind: Secret/]) assert.doesNotMatch(enrollmentSecret, forbidden);
   assert.ok(enrollment);
   for (const required of [
-    "namespace: external-secrets",
+    "namespace: txo-fabric-system",
     "argocd.argoproj.io/hook: PreSync",
     'argocd.argoproj.io/sync-wave: "-6"',
     "HookSucceeded,BeforeHookCreation",
