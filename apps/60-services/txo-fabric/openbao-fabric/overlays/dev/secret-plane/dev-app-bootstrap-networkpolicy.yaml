@@ -4,6 +4,9 @@ kind: CiliumNetworkPolicy
 metadata:
   name: txo-fabric-dev-app-bootstrap-openbao-egress
   namespace: txo-fabric-system
+  annotations:
+    argocd.argoproj.io/hook: PreSync
+    argocd.argoproj.io/sync-wave: "-4"
   labels:
     app.kubernetes.io/name: openbao-fabric
     app.kubernetes.io/component: secret-plane-bootstrap
