@@ -68,6 +68,10 @@ class FabricDevEsoOrderingContractTest(unittest.TestCase):
             document(rendered, "Deployment", "txo-fabric-webui-bff", "txo-fabric-system"),
         ]
         self.assertEqual([wave(item) for item in chain], [5, 6, 7, 8, 9, 10, 11])
+        bootstrap = chain[0]
+        self.assertRegex(bootstrap, r"argocd.argoproj.io/hook: Sync")
+        self.assertRegex(bootstrap, r"argocd.argoproj.io/hook-delete-policy: BeforeHookCreation,HookSucceeded")
+        self.assertRegex(bootstrap, r"activeDeadlineSeconds: 300")
         gateway_chain = [
             document(rendered, "DatabaseRole", "txo-ai-gateway-role", "databases"),
             document(rendered, "Database", "txo-ai-gateway-database", "databases"),

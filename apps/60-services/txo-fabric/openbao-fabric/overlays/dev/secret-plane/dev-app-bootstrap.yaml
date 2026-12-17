@@ -23,9 +23,12 @@ metadata:
     vixens.io/layer: service
     vixens.io/owner: txo-fabric
   annotations:
-    # Normal Sync: OpenBao CA and StatefulSet must exist before this seeder.
+    # The OpenBao CA and StatefulSet must exist before this Sync hook seeds app records.
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation,HookSucceeded
     argocd.argoproj.io/sync-wave: "5"
 spec:
+  activeDeadlineSeconds: 300
   backoffLimit: 2
   template:
     metadata:
