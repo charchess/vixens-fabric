@@ -5,7 +5,7 @@ metadata:
   name: txo-fabric-webui-bff
   namespace: txo-fabric-system
   annotations:
-    argocd.argoproj.io/sync-wave: "5"
+    argocd.argoproj.io/sync-wave: "15"
   labels:
     app.kubernetes.io/name: txo-fabric-webui-bff
     app.kubernetes.io/component: bff

@@ -13,12 +13,12 @@ const storePath="apps/60-services/txo-fabric/webui/runtime/bff-runtime-credentia
 const testPath="apps/60-services/txo-fabric/webui/test/bff-runtime-credentials-durability.test.mjs";
 const trimLines=source=>source.trim().split("\n").map(line=>line.trim()).filter(Boolean);
 const expectedStore=[
-  "apiVersion: external-secrets.io/v1", "kind: SecretStore", "metadata:", `name: ${storeName}`, "namespace: txo-fabric-system", "spec:", "provider:", "vault:",
+  "apiVersion: external-secrets.io/v1", "kind: SecretStore", "metadata:", `name: ${storeName}`, "namespace: txo-fabric-system", "annotations:", "argocd.argoproj.io/sync-wave: \"10\"", "spec:", "provider:", "vault:",
   "server: https://openbao-fabric.txo-fabric-system.svc:8200", "path: fabric", "version: v2", "auth:", "tokenSecretRef:", "name: txo-fabric-webui-bff-runtime-eso-token", "key: token"
 ];
 const expectedExternalSecret=[
   "apiVersion: external-secrets.io/v1", "kind: ExternalSecret", "metadata:", `name: ${externalSecretName}`, "namespace: txo-fabric-system", "annotations:",
-  "argocd.argoproj.io/sync-wave: \"-15\"", "spec:", "refreshInterval: 60s", "secretStoreRef:", `name: ${storeName}`, "kind: SecretStore", "target:", `name: ${target}`,
+  "argocd.argoproj.io/sync-wave: \"11\"", "spec:", "refreshInterval: 60s", "secretStoreRef:", `name: ${storeName}`, "kind: SecretStore", "target:", `name: ${target}`,
   "creationPolicy: Owner", "deletionPolicy: Retain", "data:", "- secretKey: username", "remoteRef:", "key: vixens/prod/apps/60-services/txo-fabric/webui-bff", "property: runtime_username",
   "- secretKey: password", "remoteRef:", "key: vixens/prod/apps/60-services/txo-fabric/webui-bff", "property: runtime_password"
 ];
@@ -52,7 +52,7 @@ test("dedicated BFF custody rejects shared-store and producer expansion fixtures
   for(const unauthorized of [`apps/60-services/txo-fabric/webui/runtime/other-store.yaml:15:          name: ${tokenName}`,`apps/60-services/txo-fabric/webui/runtime/deployment.yaml:80:              secretName: ${tokenName}`]) assert.throws(()=>assertExclusiveTokenCustody([`${storePath}:15:          name: ${tokenName}`,unauthorized]));
 });
 
-test("dedicated BFF custody has one Store, one producer, and one non-optional BFF consumer",()=>{
+test("BFF provider-dependent credentials follow canonical OpenBao before the BFF consumer",()=>{
   const store=readFileSync(new URL("bff-runtime-credentials.secretstore.yaml",runtime),"utf8");
   const externalSecret=readFileSync(new URL("bff-runtime-credentials.externalsecret.yaml",runtime),"utf8");
   const deployment=readFileSync(new URL("deployment.yaml",runtime),"utf8");
@@ -65,6 +65,7 @@ test("dedicated BFF custody has one Store, one producer, and one non-optional BF
   assert.doesNotMatch(deployment,/\benvFrom:/);
   assert.doesNotMatch(deployment,new RegExp(`secretName: ${target}`));
   assert.doesNotMatch(deployment,/- name: (?:PGUSER|PGPASSWORD)\n\s+value:/);
+  assert.match(deployment,/argocd.argoproj.io\/sync-wave: "15"/);
   assert.match(deployment,/name: TXO_WEBUI_BFF_BROWSER_ENABLED\s+value: "true"/);
   assert.match(deployment,/name: TXO_FABRIC_PRIVATE_BRIDGE_ENABLED\s+value: "true"/);
   const active= readdirSync(runtime).filter(name=>name.endsWith(".yaml")).flatMap(name=>{
