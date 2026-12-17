@@ -9,6 +9,7 @@ resources:
   - infra-kubernetes-tokenreview.yaml
   - infra-kubernetes-enrollment.externalsecret.yaml
   - infra-kubernetes-enrollment-job.yaml
+  - infra-openbao-cluster-trust-anchor-request.yaml
   - storage/audit-pvc.yaml
 patches:
   - target:

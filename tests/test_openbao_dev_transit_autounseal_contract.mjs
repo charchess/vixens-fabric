@@ -20,6 +20,7 @@ test("dev selects the sole bootstrap identity, memory token, and strict Transit 
   const cilium = document(yaml, "CiliumNetworkPolicy", "openbao-fabric-infra-transit");
   const enrollmentSecret = document(yaml, "ExternalSecret", "openbao-fabric-infra-kubernetes-enrollment");
   const enrollment = document(yaml, "Job", "openbao-fabric-infra-kubernetes-enrollment");
+  const trustAnchorRequest = document(yaml, "ConfigMap", "openbao-fabric-cluster-trust-anchor-request");
   const auditPvc = document(yaml, "PersistentVolumeClaim", "openbao-fabric-audit");
   assert.ok(serviceAccount);
   assert.match(serviceAccount, /automountServiceAccountToken: false/);
@@ -103,6 +104,36 @@ test("dev selects the sole bootstrap identity, memory token, and strict Transit 
     "disable_local_ca_jwt=true",
   ]) assert.match(enrollment, new RegExp(required.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
   for (const forbidden of [/tls_skip_verify/, /http:\/\//, /transit\//, /kv\//, /token_reviewer_jwt/, /serviceAccountName:/]) assert.doesNotMatch(enrollment, forbidden);
+  assert.ok(trustAnchorRequest);
+  for (const required of [
+    "namespace: txo-fabric-system",
+    "app.kubernetes.io/name: openbao-fabric-cluster-trust-anchor-request",
+    "app.kubernetes.io/component: cluster-trust-anchor-request",
+    "app.kubernetes.io/part-of: txo-fabric",
+    "vixens.io/domain: fabric",
+    "vixens.io/layer: service",
+    "vixens.io/owner: txo-fabric",
+    "vixens.io/environment: dev",
+    "vixens.io/contract: openbao-cluster-trust-anchor-v1",
+    "vixens.io/reconciled-by: infra",
+    "contractVersion: v1",
+    "lifecycle: Ensure",
+    "clusterIdentity: vixens-dev",
+    "kubernetesHost: https://192.168.208.221:6443",
+    "kubernetesCAConfigMapNamespace: txo-fabric-system",
+    "kubernetesCAConfigMapName: kube-root-ca.crt",
+    "kubernetesCAConfigMapKey: ca.crt",
+  ]) assert.match(trustAnchorRequest, new RegExp(required.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+  for (const forbidden of [
+    /argocd\.argoproj\.io\/hook/,
+    /argocd\.argoproj\.io\/sync-wave/,
+    /token/i,
+    /remoteRef/,
+    /ExternalSecret/,
+    /auth\/kubernetes/,
+    /openbao\.truxonline\.com/,
+    /tls_skip_verify/,
+  ]) assert.doesNotMatch(trustAnchorRequest, forbidden);
   assert.ok(tokenReviewRole);
   assert.ok(tokenReviewBinding);
   assert.match(tokenReviewRole, /resources:\n\s+- tokenreviews/);
@@ -141,5 +172,5 @@ test("bootstrap script treats existing state as restart-only and custody write a
 
 test("production remains Shamir-only and does not select dev bootstrap authority", () => {
   const yaml = render(`${canonical}/overlays/prod`);
-  for (const forbidden of ["openbao-fabric-seal-bootstrap", "openbao-fabric-seal-bootstrap-tokenreview", "openbao-fabric-infra-transit", "seal-runtime", "auth/kubernetes/login", 'seal "transit"']) assert.doesNotMatch(yaml, new RegExp(forbidden.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+  for (const forbidden of ["openbao-fabric-seal-bootstrap", "openbao-fabric-seal-bootstrap-tokenreview", "openbao-fabric-infra-transit", "openbao-fabric-cluster-trust-anchor-request", "seal-runtime", "auth/kubernetes/login", 'seal "transit"']) assert.doesNotMatch(yaml, new RegExp(forbidden.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
 });
