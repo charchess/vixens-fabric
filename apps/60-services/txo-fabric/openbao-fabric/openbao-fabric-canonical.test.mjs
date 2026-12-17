@@ -74,6 +74,14 @@ test("dev first-boot config installs only the fixed application bootstrap bounda
   assert.doesNotMatch(source, /root_token.*(Secret|ConfigMap|PVC|volumeMount)/i);
 });
 
+test("dev first-boot waits for OpenBao API readiness before configuring the boundary", async () => {
+  const source = await read(`${canonical}/overlays/dev/transit-bootstrap-statefulset.yaml`);
+  const readiness = source.indexOf('until mounts="$(fabric_bao secrets list -format=json 2>/dev/null)"; do sleep 2; done');
+  const configuration = source.indexOf("if ! printf '%s' \"$mounts\" | grep -q '\"fabric/\"'; then");
+  assert.ok(readiness >= 0, "first boot must retry sys/mounts until OpenBao is active");
+  assert.ok(configuration >= 0, "first boot must consume the successful sys/mounts response");
+  assert.ok(readiness < configuration, "readiness must precede boundary configuration");
+});
 
 test("dev Fabric application wrappers stay private and consume only Fabric OpenBao records", async () => {
   const yaml = render("apps/60-services/txo-fabric/overlays/dev");

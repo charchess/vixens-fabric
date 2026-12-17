@@ -89,7 +89,11 @@ spec:
               root_token="$(printf '%s' "$init" | sed -n 's/.*"root_token"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p')"
               test -n "$root_token"
               fabric_bao() { BAO_TOKEN="$root_token" /usr/bin/bao "$@"; }
-              if ! fabric_bao secrets list -format=json | grep -q '"fabric/"'; then
+              # `operator init` returns before the local HA listener can
+              # serve sys/mounts.  Retry that exact boundary before installing
+              # the first-boot application roles.
+              until mounts="$(fabric_bao secrets list -format=json 2>/dev/null)"; do sleep 2; done
+              if ! printf '%s' "$mounts" | grep -q '"fabric/"'; then
                 fabric_bao secrets enable -path=fabric -version=2 kv
               fi
               if ! fabric_bao auth list -format=json | grep -q '"kubernetes/"'; then
