@@ -34,6 +34,35 @@ patches:
         name: txo-fabric-webui-bff-runtime-credentials-dedicated
         namespace: txo-fabric-system
   - target:
+      group: postgresql.cnpg.io
+      version: v1
+      kind: DatabaseRole
+      namespace: databases
+    patch: |-
+      - op: replace
+        path: /metadata/annotations/argocd.argoproj.io~1sync-wave
+        value: "8"
+  - target:
+      group: postgresql.cnpg.io
+      version: v1
+      kind: Database
+      name: txo-fabric-webui
+      namespace: databases
+    patch: |-
+      - op: replace
+        path: /metadata/annotations/argocd.argoproj.io~1sync-wave
+        value: "9"
+  - target:
+      group: apps
+      version: v1
+      kind: Deployment
+      name: txo-fabric-webui-bff
+      namespace: txo-fabric-system
+    patch: |-
+      - op: replace
+        path: /metadata/annotations/argocd.argoproj.io~1sync-wave
+        value: "11"
+  - target:
       group: networking.k8s.io
       version: v1
       kind: Ingress

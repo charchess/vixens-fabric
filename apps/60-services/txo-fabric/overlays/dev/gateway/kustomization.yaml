@@ -21,7 +21,10 @@ patches:
         path: /spec/secretStoreRef
         value:
           name: openbao-fabric-store
-          kind: SecretStore
+          kind: ClusterSecretStore
+      - op: replace
+        path: /metadata/annotations/argocd.argoproj.io~1sync-wave
+        value: "7"
       - op: replace
         path: /spec/data/0/remoteRef/key
         value: vixens/dev/apps/60-services/txo-ai-gateway
@@ -39,7 +42,10 @@ patches:
         path: /spec/secretStoreRef
         value:
           name: openbao-fabric-store
-          kind: SecretStore
+          kind: ClusterSecretStore
+      - op: replace
+        path: /metadata/annotations/argocd.argoproj.io~1sync-wave
+        value: "7"
       - op: replace
         path: /spec/data/0/remoteRef/key
         value: vixens/dev/apps/60-services/txo-ai-gateway
@@ -65,7 +71,50 @@ patches:
         path: /spec/secretStoreRef
         value:
           name: openbao-fabric-store
-          kind: SecretStore
+          kind: ClusterSecretStore
+      - op: replace
+        path: /metadata/annotations/argocd.argoproj.io~1sync-wave
+        value: "7"
       - op: replace
         path: /spec/data/0/remoteRef/key
         value: vixens/dev/apps/60-services/txo-ai-gateway
+
+  - target:
+      group: postgresql.cnpg.io
+      version: v1
+      kind: DatabaseRole
+      namespace: databases
+    patch: |-
+      - op: replace
+        path: /metadata/annotations/argocd.argoproj.io~1sync-wave
+        value: "8"
+  - target:
+      group: postgresql.cnpg.io
+      version: v1
+      kind: Database
+      name: txo-ai-gateway-database
+      namespace: databases
+    patch: |-
+      - op: replace
+        path: /metadata/annotations/argocd.argoproj.io~1sync-wave
+        value: "9"
+  - target:
+      group: batch
+      version: v1
+      kind: Job
+      name: txo-ai-gateway-schema-upgrade
+      namespace: txo-fabric-system
+    patch: |-
+      - op: replace
+        path: /metadata/annotations/argocd.argoproj.io~1sync-wave
+        value: "10"
+  - target:
+      group: apps
+      version: v1
+      kind: Deployment
+      name: txo-ai-gateway
+      namespace: txo-fabric-system
+    patch: |-
+      - op: replace
+        path: /metadata/annotations/argocd.argoproj.io~1sync-wave
+        value: "11"

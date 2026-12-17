@@ -1,11 +1,11 @@
 ---
 apiVersion: external-secrets.io/v1
-kind: SecretStore
+kind: ClusterSecretStore
 metadata:
   name: openbao-fabric-store
-  namespace: txo-fabric-system
   annotations:
-    argocd.argoproj.io/sync-wave: "-1"
+    # The seed Job at wave 5 must complete before ESO validates this store.
+    argocd.argoproj.io/sync-wave: "6"
 spec:
   provider:
     vault:
@@ -15,6 +15,7 @@ spec:
       caProvider:
         type: Secret
         name: openbao-fabric-ca
+        namespace: txo-fabric-system
         key: tls.crt
       auth:
         kubernetes:
@@ -22,5 +23,6 @@ spec:
           role: txo-fabric-dev-app-eso
           serviceAccountRef:
             name: txo-fabric-eso
+            namespace: txo-fabric-system
             audiences:
               - https://kubernetes.default.svc
