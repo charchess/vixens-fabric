@@ -9,8 +9,7 @@ metadata:
     app.kubernetes.io/component: bootstrap
     app.kubernetes.io/part-of: txo-fabric
   annotations:
-    # This PreSync policy must exist before the enrollment PreSync Job at wave -6.
-    argocd.argoproj.io/hook: PreSync
+    # Persist before the enrollment ExternalSecret and Job in the normal Sync phase.
     argocd.argoproj.io/sync-wave: "-7"
 spec:
   endpointSelector:
