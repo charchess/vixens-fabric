@@ -18,6 +18,7 @@ test("dev selects the sole bootstrap identity, memory token, and strict Transit 
   const serviceAccount = document(yaml, "ServiceAccount", "openbao-fabric-seal-bootstrap");
   const statefulSet = document(yaml, "StatefulSet", "openbao-fabric");
   const cilium = document(yaml, "CiliumNetworkPolicy", "openbao-fabric-infra-transit");
+  const enrollmentEgress = document(yaml, "CiliumNetworkPolicy", "openbao-fabric-infra-kubernetes-enrollment-egress");
   const enrollmentSecret = document(yaml, "ExternalSecret", "openbao-fabric-infra-kubernetes-enrollment");
   const enrollment = document(yaml, "Job", "openbao-fabric-infra-kubernetes-enrollment");
   const auditPvc = document(yaml, "PersistentVolumeClaim", "openbao-fabric-audit");
@@ -68,6 +69,7 @@ test("dev selects the sole bootstrap identity, memory token, and strict Transit 
   const tokenReviewRole = document(yaml, "ClusterRole", "openbao-fabric-seal-bootstrap-tokenreview");
   const tokenReviewBinding = document(yaml, "ClusterRoleBinding", "openbao-fabric-seal-bootstrap-tokenreview");
   assert.ok(cilium);
+  assert.ok(enrollmentEgress);
   assert.ok(enrollmentSecret);
   for (const required of [
     "namespace: txo-fabric-system",
@@ -114,6 +116,21 @@ test("dev selects the sole bootstrap identity, memory token, and strict Transit 
   assert.match(cilium, /port: "53"/);
   assert.match(cilium, /rules:\n\s+dns:\n\s+- matchPattern: ['"]\*['"]/);
   assert.doesNotMatch(cilium, /toCIDR:/);
+  for (const required of [
+    "namespace: txo-fabric-system",
+    "argocd.argoproj.io/hook: PreSync",
+    'argocd.argoproj.io/sync-wave: "-7"',
+    "app.kubernetes.io/name: openbao-fabric-infra-kubernetes-enrollment",
+    "k8s:io.kubernetes.pod.namespace: kube-system",
+    "k8s:k8s-app: kube-dns",
+    "protocol: UDP",
+    "protocol: TCP",
+    "matchName: openbao.truxonline.com",
+    'port: "443"',
+  ]) assert.match(enrollmentEgress, new RegExp(required.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+  assert.match(enrollmentEgress, /endpointSelector:\n\s+matchLabels:\n\s+app\.kubernetes\.io\/name: openbao-fabric-infra-kubernetes-enrollment/);
+  assert.match(enrollmentEgress, /rules:\n\s+dns:\n\s+- matchPattern: ['"]\*['"]/);
+  for (const forbidden of [/toCIDR:/, /toEntities:/, /toServices:/, /0\.0\.0\.0\/0/, /matchPattern: [^"'](?!\*)/]) assert.doesNotMatch(enrollmentEgress, forbidden);
 });
 
 test("bootstrap script treats existing state as restart-only and custody write as one-time", () => {
@@ -141,5 +158,5 @@ test("bootstrap script treats existing state as restart-only and custody write a
 
 test("production remains Shamir-only and does not select dev bootstrap authority", () => {
   const yaml = render(`${canonical}/overlays/prod`);
-  for (const forbidden of ["openbao-fabric-seal-bootstrap", "openbao-fabric-seal-bootstrap-tokenreview", "openbao-fabric-infra-transit", "seal-runtime", "auth/kubernetes/login", 'seal "transit"']) assert.doesNotMatch(yaml, new RegExp(forbidden.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+  for (const forbidden of ["openbao-fabric-seal-bootstrap", "openbao-fabric-seal-bootstrap-tokenreview", "openbao-fabric-infra-transit", "openbao-fabric-infra-kubernetes-enrollment-egress", "seal-runtime", "auth/kubernetes/login", 'seal "transit"']) assert.doesNotMatch(yaml, new RegExp(forbidden.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
 });

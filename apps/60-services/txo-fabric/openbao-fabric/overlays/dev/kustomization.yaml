@@ -6,6 +6,7 @@ resources:
   - ../../transit-staged
   - secret-plane
   - infra-transit-egress.cilium.yaml
+  - infra-kubernetes-enrollment-egress.cilium.yaml
   - infra-kubernetes-tokenreview.yaml
   - infra-kubernetes-enrollment.externalsecret.yaml
   - infra-kubernetes-enrollment-job.yaml
