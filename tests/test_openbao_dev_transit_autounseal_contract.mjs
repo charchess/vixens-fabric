@@ -73,8 +73,7 @@ test("dev selects the sole bootstrap identity, memory token, and strict Transit 
   assert.ok(enrollmentSecret);
   for (const required of [
     "namespace: txo-fabric-system",
-    "argocd.argoproj.io/hook: PreSync",
-    'argocd.argoproj.io/sync-wave: "-7"',
+    'argocd.argoproj.io/sync-wave: "-6"',
     "name: openbao",
     "kind: ClusterSecretStore",
     "name: openbao-fabric-enrollment",
@@ -83,13 +82,11 @@ test("dev selects the sole bootstrap identity, memory token, and strict Transit 
     "key: vixens/dev/apps/60-services/txo-fabric/openbao-fabric/bootstrap",
     "property: infra_kubernetes_enrollment_token",
   ]) assert.match(enrollmentSecret, new RegExp(required.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
-  for (const forbidden of [/terraform/i, /openbao_bootstrap_token_path/, /kind: Secret/]) assert.doesNotMatch(enrollmentSecret, forbidden);
+  for (const forbidden of [/terraform/i, /openbao_bootstrap_token_path/, /kind: Secret/, /argocd\.argoproj\.io\/hook/]) assert.doesNotMatch(enrollmentSecret, forbidden);
   assert.ok(enrollment);
   for (const required of [
     "namespace: txo-fabric-system",
-    "argocd.argoproj.io/hook: PreSync",
-    'argocd.argoproj.io/sync-wave: "-6"',
-    "HookSucceeded,BeforeHookCreation",
+    'argocd.argoproj.io/sync-wave: "-5"',
     "automountServiceAccountToken: false",
     "vixens.io/domain: fabric",
     "vixens.io/layer: service",
@@ -104,7 +101,7 @@ test("dev selects the sole bootstrap identity, memory token, and strict Transit 
     'BAO_TLS_SERVER_NAME="openbao.truxonline.com"',
     "disable_local_ca_jwt=true",
   ]) assert.match(enrollment, new RegExp(required.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
-  for (const forbidden of [/tls_skip_verify/, /http:\/\//, /transit\//, /kv\//, /token_reviewer_jwt/, /serviceAccountName:/]) assert.doesNotMatch(enrollment, forbidden);
+  for (const forbidden of [/tls_skip_verify/, /http:\/\//, /transit\//, /kv\//, /token_reviewer_jwt/, /serviceAccountName:/, /argocd\.argoproj\.io\/hook/]) assert.doesNotMatch(enrollment, forbidden);
   assert.ok(tokenReviewRole);
   assert.ok(tokenReviewBinding);
   assert.match(tokenReviewRole, /resources:\n\s+- tokenreviews/);
@@ -118,7 +115,6 @@ test("dev selects the sole bootstrap identity, memory token, and strict Transit 
   assert.doesNotMatch(cilium, /toCIDR:/);
   for (const required of [
     "namespace: txo-fabric-system",
-    "argocd.argoproj.io/hook: PreSync",
     'argocd.argoproj.io/sync-wave: "-7"',
     "app.kubernetes.io/name: openbao-fabric-infra-kubernetes-enrollment",
     "k8s:io.kubernetes.pod.namespace: kube-system",
@@ -130,7 +126,9 @@ test("dev selects the sole bootstrap identity, memory token, and strict Transit 
   ]) assert.match(enrollmentEgress, new RegExp(required.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
   assert.match(enrollmentEgress, /endpointSelector:\n\s+matchLabels:\n\s+app\.kubernetes\.io\/name: openbao-fabric-infra-kubernetes-enrollment/);
   assert.match(enrollmentEgress, /rules:\n\s+dns:\n\s+- matchPattern: ['"]\*['"]/);
-  for (const forbidden of [/toCIDR:/, /toEntities:/, /toServices:/, /0\.0\.0\.0\/0/, /matchPattern: [^"'](?!\*)/]) assert.doesNotMatch(enrollmentEgress, forbidden);
+  for (const forbidden of [/argocd\.argoproj\.io\/hook/, /toCIDR:/, /toEntities:/, /toServices:/, /0\.0\.0\.0\/0/, /matchPattern: [^"'](?!\*)/]) assert.doesNotMatch(enrollmentEgress, forbidden);
+  const syncWave = resource => Number(resource.match(/argocd\.argoproj\.io\/sync-wave: "(-?\d+)"/)?.[1]);
+  assert.deepEqual([syncWave(enrollmentEgress), syncWave(enrollmentSecret), syncWave(enrollment)], [-7, -6, -5]);
 });
 
 test("bootstrap script treats existing state as restart-only and custody write as one-time", () => {
