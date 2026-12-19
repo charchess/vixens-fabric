@@ -29,9 +29,15 @@ test("MVP binding accepts only the complete exact provisioned tuple", () => {
   ]) assert.equal(recognizer.recognize(bad), null);
 });
 
-test("MVP binding rejects empty, synthetic, wrong-tenant or wrong-group configuration", () => {
+test("an unenrolled T0 cell accepts empty bindings but denies every human identity", () => {
+  const recognizer = createMvpIdentityBinding({ bindings: [] });
+  assert.equal(recognizer.recognize(identity), null);
+  assert.equal(recognizer.recognize({ ...identity, oidcSubject: "other" }), null);
+});
+
+test("MVP binding rejects synthetic, wrong-tenant or wrong-group configuration", () => {
   for (const bindings of [
-    [], [{ ...binding, requiredGroup: "client0" }],
+    [{ ...binding, requiredGroup: "client0" }],
     [{ ...binding, tenantKey: "other" }],
     [{ ...binding, fabricTenantId: "TEN00002" }],
     [{ ...binding, fabricUserId: "synthetic" }],

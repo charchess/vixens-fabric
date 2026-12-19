@@ -2,14 +2,18 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
 const SUBJECT = /^[!-~]{1,255}$/;
 const USER = /^usr[0-9a-f]{32}$/;
 const deny = () => { throw new Error("MVP identity binding unavailable"); };
+const denyAll = Object.freeze({ recognize: () => null });
 
 /**
- * Creates the only accepted MVP global identity recognizer. Authoritative
- * opaque IDs are injected by a separately provisioned private resolver; this
- * source intentionally contains no synthetic identity or fallback mapping.
+ * Creates the only accepted MVP global identity recognizer. A T0/T0.5 cell
+ * deliberately accepts an empty provisioned binding list only as a deny-all
+ * recognizer: it can render and validate the cell contract without admitting
+ * any human identity. Any non-empty list remains a single exact binding.
  */
 export function createMvpIdentityBinding({ bindings } = {}) {
-  if (!Array.isArray(bindings) || bindings.length !== 1) deny();
+  if (!Array.isArray(bindings)) deny();
+  if (bindings.length === 0) return denyAll;
+  if (bindings.length !== 1) deny();
   const [binding] = bindings;
   if (!binding || typeof binding !== "object" || Array.isArray(binding) ||
       Object.keys(binding).sort().join(",") !== "authentikUserUUID,fabricTenantId,fabricUserId,issuer,oidcSubject,requiredGroup,tenantKey" ||

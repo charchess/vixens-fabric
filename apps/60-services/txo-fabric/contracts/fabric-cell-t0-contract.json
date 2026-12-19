@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "status": "CellContractReady",
+  "scope": "T0/T0.5",
+  "humanAdmission": "denied",
+  "identityBindings": [],
+  "selectedApplications": [
+    "txo-fabric",
+    "txo-fabric-openfga-database"
+  ]
+}
