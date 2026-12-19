@@ -5,18 +5,23 @@ import {
 } from "node:crypto";
 import { createGlobalOIDCLogin } from "../server/global-oidc-login.mjs";
 import { createGlobalAuthHttp, createGlobalWebUIApp } from "../server/global-auth-http.mjs";
-import { createMvpIdentityBinding } from "../server/mvp-identity-binding.mjs";
 
 const origin = "https://fabric.truxonline.com";
 const idp = "https://authentik.truxonline.com";
 const issuer = idp + "/application/o/txo-fabric-webui/";
 const userUUID = "00000000-0000-4000-8000-000000000001";
 const sub = "opaque-global-subject-987";
-const mvpBindings = Object.freeze([Object.freeze({
-  issuer, oidcSubject: sub, authentikUserUUID: userUUID,
-  fabricUserId: "usr" + "d".repeat(32), tenantKey: "hairem",
-  fabricTenantId: "TEN00001", requiredGroup: "hairem/admin",
-})]);
+const testIdentityBinding = Object.freeze({
+  recognize(identity) {
+    if (!identity || identity.authenticated !== true || identity.verified !== true ||
+        identity.issuer !== issuer || identity.oidcSubject !== sub ||
+        identity.authentikUserUUID !== userUUID) return null;
+    return Object.freeze({
+      ...identity, fabricUserId: "usr" + "d".repeat(32), tenantKey: "hairem",
+      fabricTenantId: "TEN00001", requiredGroup: "hairem/admin",
+    });
+  },
+});
 const now = 1_797_000_000_000;
 const nonceHash = s => createHash("sha256").update(s).digest("base64url");
 const { publicKey, privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
@@ -97,7 +102,7 @@ function setup({ tokenOverrides = {}, active = true, tokenStatus = 200, tenantPr
   };
   const auth = createGlobalAuthHttp({
     expectedOrigin: origin, login, sessions: store,
-    identityBinding: createMvpIdentityBinding({ bindings: mvpBindings }),
+    identityBinding: testIdentityBinding,
     verifyActiveHuman: async proof => ({
       ...proof, accountActive: live, fresh: true,
     }),
@@ -239,13 +244,13 @@ test("logout checks CSRF origin, revokes server-side and clears host-only cookie
   assert.equal(await h.auth.authenticate(new Request(origin + "/api/me", { headers: { cookie } })), null);
 });
 
-test("composed global BFF authenticates once and rechecks all tenant memberships on each request", async () => {
+test("composed T0 global BFF denies durable human sessions before membership or enrollment", async () => {
   const h = setup();
   let allowed = true, checks = 0, enrollments = 0;
   const app = createGlobalWebUIApp({
     expectedOrigin: origin, authentikOrigin: idp,
     transactions: h.transactions, sessions: h.store,
-    identityBindings: mvpBindings,
+    identityBindings: [],
     verifyActiveHuman: async proof => ({ ...proof, accountActive: true, fresh: true }),
     listTenantCatalog: async () => [{ tenantKey:"hairem", fabricTenantId:"TEN00001", displayName:"hAIrem" }],
     resolveTenantAccess: async ({ tenantKey, fabricTenantId }) => {
@@ -285,13 +290,12 @@ test("composed global BFF authenticates once and rechecks all tenant memberships
   const enrollmentStart = await app(new Request(origin + "/api/tenants/hairem/enroll", {
     method: "POST", headers: { Origin: origin, "X-TXO-Request": "enroll", Cookie: "__Host-txo-fabric-session=" + token },
   }));
-  assert.equal(enrollmentStart.status, 303);
-  assert.equal(new URL(enrollmentStart.headers.get("location")).origin, idp);
+  assert.equal(enrollmentStart.status, 403);
   assert.equal(enrollments, 0);
-  assert.equal((await app(req())).status, 200);
+  assert.equal((await app(req())).status, 403);
   allowed = false;
   assert.equal((await app(req())).status, 403);
-  assert.equal(checks, 2);
+  assert.equal(checks, 0);
   assert.equal((await app(new Request(origin + "/api/me"))).status, 403);
 });
 
@@ -349,7 +353,7 @@ test("legacy or unrecognized durable sessions are denied before catalog, chat, o
   let accessCalls = 0, catalogCalls = 0;
   const app = createGlobalWebUIApp({
     expectedOrigin: origin, authentikOrigin: idp, transactions: h.transactions,
-    sessions: h.store, identityBindings: mvpBindings,
+    sessions: h.store, identityBindings: [],
     verifyActiveHuman: async proof => ({ ...proof, accountActive: true, fresh: true }),
     listTenantCatalog: async () => { catalogCalls++; return []; },
     resolveTenantAccess: async () => { accessCalls++; return null; },
