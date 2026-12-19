@@ -15,19 +15,25 @@ const identity = Object.freeze({
   authentikUserUUID: binding.authentikUserUUID,
 });
 
-test("T0/T0.5 rejects every non-empty identity binding before a human can be recognized", () => {
+test("MVP binding accepts only the complete exact provisioned tuple", () => {
+  const recognizer = createMvpIdentityBinding({ bindings: [binding] });
+  assert.deepEqual(recognizer.recognize(identity), {
+    ...identity, fabricUserId: binding.fabricUserId, tenantKey: "hairem",
+    fabricTenantId: "TEN00001", requiredGroup: "hairem/admin",
+  });
+  for (const bad of [
+    {}, { ...identity, oidcSubject: "other" },
+    { ...identity, authentikUserUUID: "00000000-0000-4000-8000-000000000002" },
+    { ...identity, issuer: "https://evil.example/" },
+    { ...identity, fabricUserId: binding.fabricUserId },
+  ]) assert.equal(recognizer.recognize(bad), null);
+});
+
+test("MVP binding rejects empty, synthetic, wrong-tenant or wrong-group configuration", () => {
   for (const bindings of [
-    [binding],
-    [{ ...binding, requiredGroup: "client0" }],
+    [], [{ ...binding, requiredGroup: "client0" }],
     [{ ...binding, tenantKey: "other" }],
     [{ ...binding, fabricTenantId: "TEN00002" }],
     [{ ...binding, fabricUserId: "synthetic" }],
-    [binding, binding],
   ]) assert.throws(() => createMvpIdentityBinding({ bindings }), /MVP identity binding unavailable/);
-});
-
-test("an unenrolled T0 cell accepts empty bindings but denies every human identity", () => {
-  const recognizer = createMvpIdentityBinding({ bindings: [] });
-  assert.equal(recognizer.recognize(identity), null);
-  assert.equal(recognizer.recognize({ ...identity, oidcSubject: "other" }), null);
 });

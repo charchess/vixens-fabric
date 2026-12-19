@@ -6,10 +6,18 @@ import { createPostgresOIDCTransactions } from "./oidc-postgres-transactions.mjs
 import { createPostgresGlobalSessions } from "./global-postgres-sessions.mjs";
 import { createVerifiedTenantBridgeAccess } from "./private-bridge-client.mjs";
 import { createDeclaredBrowserArtifacts } from "./browser-artifacts.mjs";
-import cellContract from "../../contracts/fabric-cell-t0-contract.json" with { type: "json" };
 
 export const WEBUI_PUBLIC_ORIGIN = "https://fabric.truxonline.com";
 export const AUTHENTIK_PUBLIC_ORIGIN = "https://authentik.truxonline.com";
+
+const T0_CELL_CONTRACT = Object.freeze({
+  schemaVersion: 1,
+  status: "CellContractReady",
+  scope: "T0/T0.5",
+  humanAdmission: "denied",
+  identityBindings: Object.freeze([]),
+  selectedApplications: Object.freeze(["txo-fabric", "txo-fabric-openfga-database"]),
+});
 
 const NO_STORE = Object.freeze({
   "Cache-Control": "no-store",
@@ -67,7 +75,7 @@ export function composeGlobalBFF({
         tenantKey, oidcIssuer: issuer, oidcSubject, authentikUserUUID,
         globalOidcIssuer, globalOidcSubject,
       })),
-    cellContract, identityBindings: cellContract.identityBindings,
+    cellContract: T0_CELL_CONTRACT, identityBindings: T0_CELL_CONTRACT.identityBindings,
     fetchImpl,
   });
 }
