@@ -371,3 +371,19 @@ test("legacy or unrecognized durable sessions are denied before catalog, chat, o
   assert.equal(catalogCalls, 0);
   assert.equal(accessCalls, 0);
 });
+
+
+test("a declared T0 composition rejects injected human bindings before provider assembly", () => {
+  const t0Contract = Object.freeze({
+    schemaVersion: 1,
+    status: "CellContractReady",
+    scope: "T0/T0.5",
+    humanAdmission: "denied",
+    identityBindings: Object.freeze([]),
+    selectedApplications: Object.freeze(["txo-fabric", "txo-fabric-openfga-database"]),
+  });
+  assert.throws(
+    () => createGlobalWebUIApp({ cellContract: t0Contract, identityBindings: mvpBindings }),
+    /MVP identity binding unavailable/,
+  );
+});

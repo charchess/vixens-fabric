@@ -43,3 +43,24 @@ test("MVP binding rejects synthetic, wrong-tenant or wrong-group configuration",
     [{ ...binding, fabricUserId: "synthetic" }],
   ]) assert.throws(() => createMvpIdentityBinding({ bindings }), /MVP identity binding unavailable/);
 });
+
+
+const t0Contract = Object.freeze({
+  schemaVersion: 1,
+  status: "CellContractReady",
+  scope: "T0/T0.5",
+  humanAdmission: "denied",
+  identityBindings: Object.freeze([]),
+  selectedApplications: Object.freeze(["txo-fabric", "txo-fabric-openfga-database"]),
+});
+
+test("a declared T0 cell rejects direct human recognizer injection", () => {
+  assert.throws(
+    () => createMvpIdentityBinding({ cellContract: t0Contract, bindings: [binding] }),
+    /MVP identity binding unavailable/,
+  );
+  assert.equal(
+    createMvpIdentityBinding({ cellContract: t0Contract, bindings: t0Contract.identityBindings }).recognize(identity),
+    null,
+  );
+});

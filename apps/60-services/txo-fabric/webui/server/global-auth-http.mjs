@@ -221,9 +221,9 @@ export function createGlobalWebUIApp({
   expectedOrigin, authentikOrigin, transactions, sessions,
   verifyActiveHuman, listTenantCatalog, resolveTenantAccess,
   getTenantChat, browserArtifacts, resolvePlatformAccess, enrollTenant,
-  identityBindings, fetchImpl = fetch, now = () => Date.now(),
+  cellContract, identityBindings, fetchImpl = fetch, now = () => Date.now(),
 }) {
-  const identityBinding = createMvpIdentityBinding({ bindings: identityBindings });
+  const identityBinding = createMvpIdentityBinding({ bindings: identityBindings, cellContract });
   const login = createGlobalOIDCLogin({
     expectedOrigin, authentikOrigin, transactions, fetchImpl, now,
   });
