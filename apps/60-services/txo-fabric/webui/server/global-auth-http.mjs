@@ -54,7 +54,15 @@ const denied = (status = 403) => new Response("Access denied", { status, headers
  */
 export function createGlobalAuthHttp({
   expectedOrigin, login, sessions, verifyActiveHuman, identityBinding, tenantProofs,
+  cellContract, identityBindings,
 }) {
+  if (cellContract !== undefined) {
+    // T0/T0.5 owns its recognizer: an injected human recognizer is invalid.
+    if (identityBinding !== undefined) fail();
+    identityBinding = createMvpIdentityBinding({
+      cellContract, bindings: identityBindings,
+    });
+  }
   if (typeof expectedOrigin !== "string" || !/^https:\/\/[^/?#]+$/.test(expectedOrigin) ||
       typeof login?.begin !== "function" || typeof login?.complete !== "function" ||
       typeof sessions?.issue !== "function" ||
@@ -221,9 +229,15 @@ export function createGlobalWebUIApp({
   expectedOrigin, authentikOrigin, transactions, sessions,
   verifyActiveHuman, listTenantCatalog, resolveTenantAccess,
   getTenantChat, browserArtifacts, resolvePlatformAccess, enrollTenant,
-  identityBindings, fetchImpl = fetch, now = () => Date.now(),
+  cellContract, identityBindings, identityBinding,
+  fetchImpl = fetch, now = () => Date.now(),
 }) {
-  const identityBinding = createMvpIdentityBinding({ bindings: identityBindings });
+  // This is the effective T0/T0.5 HTTP composition boundary. It cannot use a
+  // caller-supplied recognizer, and it requires the reviewed deny-all contract.
+  if (cellContract === undefined || identityBinding !== undefined) fail();
+  const t0IdentityBinding = createMvpIdentityBinding({
+    cellContract, bindings: identityBindings,
+  });
   const login = createGlobalOIDCLogin({
     expectedOrigin, authentikOrigin, transactions, fetchImpl, now,
   });
@@ -236,13 +250,14 @@ export function createGlobalWebUIApp({
       redirectURI: expectedOrigin + "/auth/tenants/hairem/callback",
       authentikOrigin, transactions,
       resolveGlobalSession: async (binding) =>
-        identityBinding.recognize(await sessions.authenticate(binding)),
+        t0IdentityBinding.recognize(await sessions.authenticate(binding)),
       enrollVerifiedHuman: enrollTenant,
       fetchImpl, now,
     }),
   }) : undefined;
   const auth = createGlobalAuthHttp({
-    expectedOrigin, login, sessions, verifyActiveHuman, identityBinding, tenantProofs,
+    expectedOrigin, login, sessions, verifyActiveHuman, tenantProofs,
+    cellContract, identityBindings,
   });
   // The MVP publishes exactly one reviewed tenant and the 13 canonical
   // AgentIdentity keys. Membership/FGA remains revalidated downstream.

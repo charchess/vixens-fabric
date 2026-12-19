@@ -6,6 +6,7 @@ import { createPostgresOIDCTransactions } from "./oidc-postgres-transactions.mjs
 import { createPostgresGlobalSessions } from "./global-postgres-sessions.mjs";
 import { createVerifiedTenantBridgeAccess } from "./private-bridge-client.mjs";
 import { createDeclaredBrowserArtifacts } from "./browser-artifacts.mjs";
+import cellContract from "../../contracts/fabric-cell-t0-contract.json" with { type: "json" };
 
 export const WEBUI_PUBLIC_ORIGIN = "https://fabric.truxonline.com";
 export const AUTHENTIK_PUBLIC_ORIGIN = "https://authentik.truxonline.com";
@@ -66,6 +67,7 @@ export function composeGlobalBFF({
         tenantKey, oidcIssuer: issuer, oidcSubject, authentikUserUUID,
         globalOidcIssuer, globalOidcSubject,
       })),
+    cellContract, identityBindings: cellContract.identityBindings,
     fetchImpl,
   });
 }

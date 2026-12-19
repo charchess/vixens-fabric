@@ -22,6 +22,11 @@ const testIdentityBinding = Object.freeze({
     });
   },
 });
+const t0CellContract = Object.freeze({
+  schemaVersion: 1, status: "CellContractReady", scope: "T0/T0.5",
+  humanAdmission: "denied", identityBindings: Object.freeze([]),
+  selectedApplications: Object.freeze(["txo-fabric", "txo-fabric-openfga-database"]),
+});
 const now = 1_797_000_000_000;
 const nonceHash = s => createHash("sha256").update(s).digest("base64url");
 const { publicKey, privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
@@ -250,7 +255,7 @@ test("composed T0 global BFF denies durable human sessions before membership or 
   const app = createGlobalWebUIApp({
     expectedOrigin: origin, authentikOrigin: idp,
     transactions: h.transactions, sessions: h.store,
-    identityBindings: [],
+    identityBindings: [], cellContract: t0CellContract,
     verifyActiveHuman: async proof => ({ ...proof, accountActive: true, fresh: true }),
     listTenantCatalog: async () => [{ tenantKey:"hairem", fabricTenantId:"TEN00001", displayName:"hAIrem" }],
     resolveTenantAccess: async ({ tenantKey, fabricTenantId }) => {
@@ -353,7 +358,7 @@ test("legacy or unrecognized durable sessions are denied before catalog, chat, o
   let accessCalls = 0, catalogCalls = 0;
   const app = createGlobalWebUIApp({
     expectedOrigin: origin, authentikOrigin: idp, transactions: h.transactions,
-    sessions: h.store, identityBindings: [],
+    sessions: h.store, identityBindings: [], cellContract: t0CellContract,
     verifyActiveHuman: async proof => ({ ...proof, accountActive: true, fresh: true }),
     listTenantCatalog: async () => { catalogCalls++; return []; },
     resolveTenantAccess: async () => { accessCalls++; return null; },
@@ -374,4 +379,39 @@ test("legacy or unrecognized durable sessions are denied before catalog, chat, o
   }))).status, 403);
   assert.equal(catalogCalls, 0);
   assert.equal(accessCalls, 0);
+});
+
+
+test("effective T0/T0.5 composition rejects recognizer injection and requires the deny-all CellContract", () => {
+  const cellContract = Object.freeze({
+    schemaVersion: 1, status: "CellContractReady", scope: "T0/T0.5",
+    humanAdmission: "denied", identityBindings: Object.freeze([]),
+    selectedApplications: Object.freeze(["txo-fabric", "txo-fabric-openfga-database"]),
+  });
+  const h = setup();
+  const options = {
+    expectedOrigin: origin, authentikOrigin: idp, transactions: h.transactions,
+    sessions: h.store, verifyActiveHuman: async proof => ({ ...proof, accountActive: true, fresh: true }),
+    listTenantCatalog: async () => [], resolveTenantAccess: async () => null,
+    getTenantChat: async () => { throw Error("must not resolve chat"); },
+    identityBindings: cellContract.identityBindings, cellContract,
+    fetchImpl: async () => { throw Error("must not call IdP"); }, now: () => now,
+  };
+  assert.throws(() => createGlobalAuthHttp({
+    expectedOrigin: origin, login: h.login, sessions: h.store,
+    verifyActiveHuman: options.verifyActiveHuman, cellContract,
+    identityBindings: cellContract.identityBindings, identityBinding: testIdentityBinding,
+  }), /Global Fabric authentication unavailable/);
+  assert.throws(
+    () => createGlobalWebUIApp({ ...options, identityBinding: testIdentityBinding }),
+    /Global Fabric authentication unavailable/,
+  );
+  assert.throws(
+    () => createGlobalWebUIApp({ ...options, identityBindings: [Object.freeze({ human: true })] }),
+    /MVP identity binding unavailable/,
+  );
+  assert.throws(
+    () => createGlobalWebUIApp({ ...options, cellContract: undefined }),
+    /Global Fabric authentication unavailable/,
+  );
 });
