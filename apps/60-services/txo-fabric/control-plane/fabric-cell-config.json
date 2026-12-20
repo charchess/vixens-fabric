@@ -1,0 +1,5 @@
+{
+  "schemaVersion": "v1alpha1",
+  "declaredState": "Installed",
+  "fabricAPI": "fabric.truxonline.io/v1alpha1"
+}
