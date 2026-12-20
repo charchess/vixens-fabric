@@ -91,3 +91,42 @@ test("future TenantConfigurationRevision control is unbound and has no runtime a
   });
   assert.equal(Object.isFrozen(tenantConfigurationRevisionControl), true);
 });
+
+
+test("FabricCellConfig rejects a non-enumerable own tenant property", () => {
+  const config = valid();
+  Object.defineProperty(config, "tenant", { value: "forbidden" });
+  assert.throws(() => parseFabricCellConfig(config), /FabricCellConfig invalid/);
+});
+
+test("FabricCellConfig rejects a non-enumerable own unknown property", () => {
+  const config = valid();
+  Object.defineProperty(config, "unknown", { value: "forbidden" });
+  assert.throws(() => parseFabricCellConfig(config), /FabricCellConfig invalid/);
+});
+
+test("FabricCellConfig rejects an own Symbol property", () => {
+  const config = valid();
+  config[Symbol("forbidden")] = "forbidden";
+  assert.throws(() => parseFabricCellConfig(config), /FabricCellConfig invalid/);
+});
+
+test("FabricCellConfig rejects an inherited property", () => {
+  const config = Object.create({ tenant: "forbidden" });
+  Object.assign(config, valid());
+  assert.throws(() => parseFabricCellConfig(config), /FabricCellConfig invalid/);
+});
+
+test("FabricCellConfig rejects an accessor property", () => {
+  const config = valid();
+  Object.defineProperty(config, "declaredState", { enumerable: true, get: () => "Installed" });
+  assert.throws(() => parseFabricCellConfig(config), /FabricCellConfig invalid/);
+});
+
+test("FabricCellConfig rejects a divergent replay", () => {
+  const projection = projectFabricCellConfig(valid());
+  assert.throws(
+    () => replayFabricCellConfig(projection, { ...valid(), declaredState: "CellReady" }),
+    /FabricCellConfig replay diverged/,
+  );
+});

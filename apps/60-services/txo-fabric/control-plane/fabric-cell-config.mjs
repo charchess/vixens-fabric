@@ -19,7 +19,9 @@ function exactOwnRecord(value, keys) {
   if (value === null || typeof value !== "object" || Array.isArray(value) ||
       Object.getPrototypeOf(value) !== Object.prototype) invalid();
   for (const key in value) if (!own(value, key)) invalid();
-  const actual = Object.keys(value).sort();
+  const actual = Reflect.ownKeys(value);
+  if (actual.some((key) => typeof key !== "string")) invalid();
+  actual.sort();
   if (actual.length !== keys.length || actual.some((key, index) => key !== keys[index])) invalid();
   for (const key of keys) {
     const descriptor = Object.getOwnPropertyDescriptor(value, key);
