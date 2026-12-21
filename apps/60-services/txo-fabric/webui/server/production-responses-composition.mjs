@@ -1,4 +1,5 @@
 import { createPrivateHermesResponsesService } from "./private-hermes-responses.mjs";
+import { CANONICAL_PROVIDER_SURFACES, createProductionProviderProjection } from "./provider-projection.mjs";
 
 const TENANT = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 const TENANT_ID = /^TEN[0-9]{5,}$/;
@@ -59,15 +60,7 @@ export function createReviewedResponsesComposition({
 // These are the complete, server-owned capabilities required by the fixed
 // production assembly. They are intentionally neither environment-selected nor
 // accepted as arguments from the BFF entrypoint.
-const AUTHORITATIVE_RESPONSE_CAPABILITIES = Object.freeze([
-  "authorize",
-  "resolveCanonicalTenant",
-  "resolveCanonicalAgent",
-  "verifyEndpoint",
-  "readScopedCredential",
-  "deriveConversationKey",
-  "listTenantAgents",
-]);
+const AUTHORITATIVE_RESPONSE_CAPABILITIES = CANONICAL_PROVIDER_SURFACES;
 
 function unavailableAuthoritativeProviders() {
   // Do not name a backend, endpoint, secret location or topology in this error.
@@ -79,6 +72,9 @@ function loadFixedAuthoritativeResponsesProviders() {
   // seam is deliberately parameterless: it must only be completed by reviewed
   // server-owned identity/FGA, AgentIdentity, endpoint, credential and HMAC
   // implementations satisfying every capability above.
+  // This parameterless server-only factory rejects before it could construct a
+  // backend, read a credential, open a transport, or start a listener.
+  createProductionProviderProjection();
   void AUTHORITATIVE_RESPONSE_CAPABILITIES;
   unavailableAuthoritativeProviders();
 }
