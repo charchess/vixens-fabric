@@ -26,7 +26,7 @@ metadata:
     # The OpenBao CA and StatefulSet must exist before this Sync hook seeds app records.
     argocd.argoproj.io/hook: Sync
     argocd.argoproj.io/hook-delete-policy: BeforeHookCreation,HookSucceeded
-    argocd.argoproj.io/sync-wave: "5"
+    argocd.argoproj.io/sync-wave: "-2"
 spec:
   activeDeadlineSeconds: 300
   backoffLimit: 2
