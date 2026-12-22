@@ -41,6 +41,11 @@ test("dev selects the sole bootstrap identity, memory token, and strict Transit 
     "name: openbao-fabric-eso-clients",
   ]) assert.match(yaml, new RegExp(requiredDevSecretPlaneIdentity.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
   assert.ok(statefulSet);
+  const reviewerToken = document(yaml, "Secret", "openbao-fabric-kubernetes-reviewer-token");
+  assert.ok(reviewerToken);
+  assert.match(reviewerToken, /type: kubernetes.io\/service-account-token/);
+  assert.match(reviewerToken, /kubernetes.io\/service-account.name: openbao-fabric-kubernetes-reviewer/);
+  assert.doesNotMatch(reviewerToken, /^data:/m);
   assert.ok(auditPvc);
   assert.match(auditPvc, /storageClassName: storage-rwo-retain/);
   assert.match(auditPvc, /storage: 1Gi/);
@@ -86,7 +91,7 @@ test("dev selects the sole bootstrap identity, memory token, and strict Transit 
     'BAO_ADDR="https://openbao.dev.truxonline.com:443"',
     'BAO_TLS_SERVER_NAME="openbao.dev.truxonline.com"',
   ]) assert.match(statefulSet, new RegExp(required.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
-  for (const forbidden of [/tls_skip_verify\s*=\s*"true"/, /http:\/\//, /^kind: Secret$/m, /BAO_TOKEN\n/, /token = "s\./]) assert.doesNotMatch(yaml, forbidden);
+  for (const forbidden of [/tls_skip_verify\s*=\s*"true"/, /http:\/\//, /BAO_TOKEN\n/, /token = "s\./]) assert.doesNotMatch(yaml, forbidden);
   const tokenReviewRole = document(yaml, "ClusterRole", "openbao-fabric-seal-bootstrap-tokenreview");
   const tokenReviewBinding = document(yaml, "ClusterRoleBinding", "openbao-fabric-seal-bootstrap-tokenreview");
   assert.ok(cilium);
@@ -129,8 +134,12 @@ test("dev selects the sole bootstrap identity, memory token, and strict Transit 
     'BAO_ADDR="https://openbao.dev.truxonline.com:443"',
     'BAO_TLS_SERVER_NAME="openbao.dev.truxonline.com"',
     "disable_local_ca_jwt=true",
+    'token_reviewer_jwt="$reviewer_jwt"',
+    "serviceAccountName: openbao-fabric-kubernetes-reviewer",
+    'until reviewer_jwt="$(cat /reviewer-jwt/token 2>/dev/null)"',
+    "secretName: openbao-fabric-kubernetes-reviewer-token",
   ]) assert.match(enrollment, new RegExp(required.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
-  for (const forbidden of [/tls_skip_verify/, /http:\/\//, /transit\//, /kv\//, /token_reviewer_jwt/, /serviceAccountName:/, /argocd\.argoproj\.io\/hook/]) assert.doesNotMatch(enrollment, forbidden);
+  for (const forbidden of [/tls_skip_verify/, /http:\/\//, /transit\//, /kv\//, /argocd\.argoproj\.io\/hook/]) assert.doesNotMatch(enrollment, forbidden);
   assert.ok(tokenReviewRole);
   assert.ok(tokenReviewBinding);
   assert.match(tokenReviewRole, /resources:\n\s+- tokenreviews/);
