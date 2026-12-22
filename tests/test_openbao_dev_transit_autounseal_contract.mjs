@@ -97,8 +97,8 @@ test("dev selects the sole bootstrap identity, memory token, and strict Transit 
     "name: kube-root-ca.crt",
     "auth/kubernetes/config",
     'kubernetes_host="https://192.168.208.221:6443"',
-    'BAO_ADDR="https://openbao.truxonline.com:443"',
-    'BAO_TLS_SERVER_NAME="openbao.truxonline.com"',
+    'BAO_ADDR="https://openbao.dev.truxonline.com:443"',
+    'BAO_TLS_SERVER_NAME="openbao.dev.truxonline.com"',
     "disable_local_ca_jwt=true",
   ]) assert.match(enrollment, new RegExp(required.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
   for (const forbidden of [/tls_skip_verify/, /http:\/\//, /transit\//, /kv\//, /token_reviewer_jwt/, /serviceAccountName:/, /argocd\.argoproj\.io\/hook/]) assert.doesNotMatch(enrollment, forbidden);
@@ -121,7 +121,7 @@ test("dev selects the sole bootstrap identity, memory token, and strict Transit 
     "k8s:k8s-app: kube-dns",
     "protocol: UDP",
     "protocol: TCP",
-    "matchName: openbao.truxonline.com",
+    "matchName: openbao.dev.truxonline.com",
     'port: "443"',
   ]) assert.match(enrollmentEgress, new RegExp(required.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
   assert.match(enrollmentEgress, /endpointSelector:\n\s+matchLabels:\n\s+app\.kubernetes\.io\/name: openbao-fabric-infra-kubernetes-enrollment/);

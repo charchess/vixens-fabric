@@ -52,8 +52,8 @@ spec:
               ca="$(cat /kubernetes-ca/ca.crt)"
               test -n "$token"
               test -n "$ca"
-              BAO_ADDR="https://openbao.truxonline.com:443" \
-              BAO_TLS_SERVER_NAME="openbao.truxonline.com" \
+              BAO_ADDR="https://openbao.dev.truxonline.com:443" \
+              BAO_TLS_SERVER_NAME="openbao.dev.truxonline.com" \
               BAO_TOKEN="$token" \
               /usr/bin/bao write auth/kubernetes/config \
                 kubernetes_host="https://192.168.208.221:6443" \
