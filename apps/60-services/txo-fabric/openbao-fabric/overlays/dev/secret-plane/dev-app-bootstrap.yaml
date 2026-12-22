@@ -64,6 +64,9 @@ spec:
               if ! /usr/bin/bao kv metadata get fabric/vixens/dev/apps/60-services/txo-ai-gateway >/dev/null 2>&1; then
                 /usr/bin/bao kv put -cas=0 fabric/vixens/dev/apps/60-services/txo-ai-gateway postgres_username=txo_ai_gateway postgres_password="$(random)" litellm_master_key="$(random)" litellm_salt_key="$(random)"
               fi
+              if ! /usr/bin/bao kv metadata get fabric/vixens/dev/apps/60-services/txo-fabric/openfga >/dev/null 2>&1; then
+                /usr/bin/bao kv put -cas=0 fabric/vixens/dev/apps/60-services/txo-fabric/openfga username=txo_fabric_openfga password="$(random)" presharedKeys="$(random)"
+              fi
               unset BAO_TOKEN token jwt
           securityContext:
             allowPrivilegeEscalation: false
