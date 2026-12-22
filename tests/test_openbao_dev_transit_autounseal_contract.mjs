@@ -41,6 +41,12 @@ test("dev selects the sole bootstrap identity, memory token, and strict Transit 
   assert.match(statefulSet, /mountPath: \/openbao\/audit/);
   assert.match(auditPvc, /argocd\.argoproj\.io\/sync-wave: "-4"/);
   assert.match(statefulSet, /argocd\.argoproj\.io\/sync-wave: "-4"/);
+  assert.match(serviceAccount, /argocd\.argoproj\.io\/sync-wave: "-5"/);
+  const syncWaveFor = resource => Number(resource.match(/argocd\.argoproj\.io\/sync-wave: "(-?\d+)"/)?.[1]);
+  assert.equal(syncWaveFor(serviceAccount), -5);
+  assert.equal(syncWaveFor(auditPvc), -4);
+  assert.equal(syncWaveFor(statefulSet), -4);
+  assert.ok(syncWaveFor(serviceAccount) < syncWaveFor(statefulSet));
   for (const required of [
     "serviceAccountName: openbao-fabric-seal-bootstrap",
     "automountServiceAccountToken: false",
