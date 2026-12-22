@@ -17,8 +17,8 @@ spec:
             - |
               umask 077
               token="$(
-                BAO_ADDR="https://openbao.truxonline.com:443" \
-                BAO_TLS_SERVER_NAME="openbao.truxonline.com" \
+                BAO_ADDR="https://openbao.dev.truxonline.com:443" \
+                BAO_TLS_SERVER_NAME="openbao.dev.truxonline.com" \
                 /usr/bin/bao write -field=token auth/kubernetes/login \
                   role="txo-fabric-seal-bootstrap" \
                   jwt="$(cat /var/run/secrets/infra-seal/token)"
@@ -31,12 +31,12 @@ spec:
               cat >> /openbao/config/server.hcl <<EOF
 
               seal "transit" {
-                address            = "https://openbao.truxonline.com:443"
+                address            = "https://openbao.dev.truxonline.com:443"
                 token              = "$token"
                 disable_renewal    = "false"
                 key_name           = "txo-fabric-seal"
                 mount_path         = "transit/"
-                tls_server_name    = "openbao.truxonline.com"
+                tls_server_name    = "openbao.dev.truxonline.com"
                 tls_skip_verify    = "false"
               }
               EOF
@@ -131,8 +131,8 @@ spec:
               generation_path="$custody_root/generations/$generation"
               index_path="$custody_root/index"
               infra_bao() {
-                BAO_ADDR="https://openbao.truxonline.com:443" \
-                BAO_TLS_SERVER_NAME="openbao.truxonline.com" \
+                BAO_ADDR="https://openbao.dev.truxonline.com:443" \
+                BAO_TLS_SERVER_NAME="openbao.dev.truxonline.com" \
                 BAO_TOKEN="$transit_token" \
                 /usr/bin/bao "$@"
               }

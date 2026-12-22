@@ -33,7 +33,7 @@ spec:
             dns:
               - matchPattern: "*"
     - toFQDNs:
-        - matchName: openbao.truxonline.com
+        - matchName: openbao.dev.truxonline.com
       toPorts:
         - ports:
             - port: "443"
