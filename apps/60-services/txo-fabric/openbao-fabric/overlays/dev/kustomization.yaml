@@ -13,6 +13,12 @@ resources:
   - storage/audit-pvc.yaml
 patches:
   - target:
+      version: v1
+      kind: ServiceAccount
+      name: openbao-fabric-seal-bootstrap
+      namespace: txo-fabric-system
+    path: transit-bootstrap-serviceaccount-wave.yaml
+  - target:
       group: apps
       version: v1
       kind: StatefulSet
