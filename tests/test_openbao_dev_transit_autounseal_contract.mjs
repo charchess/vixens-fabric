@@ -71,10 +71,10 @@ test("dev selects the sole bootstrap identity, memory token, and strict Transit 
     "medium: Memory",
     "chmod 0600 /openbao/config/server.hcl",
     "chmod 0600 /openbao/config/server.hcl /seal-runtime/transit-token",
-    'address            = "https://openbao.truxonline.com:443"',
+    'address            = "https://openbao.dev.truxonline.com:443"',
     'key_name           = "txo-fabric-seal"',
     'mount_path         = "transit/"',
-    'tls_server_name    = "openbao.truxonline.com"',
+    'tls_server_name    = "openbao.dev.truxonline.com"',
     'tls_skip_verify    = "false"',
     'disable_renewal    = "false"',
     "auth/kubernetes/login",
@@ -83,8 +83,8 @@ test("dev selects the sole bootstrap identity, memory token, and strict Transit 
     "generation_path=\"$custody_root/generations/$generation\"",
     "index_path=\"$custody_root/index\"",
     "operator init -format=json -recovery-shares=5 -recovery-threshold=3",
-    'BAO_ADDR="https://openbao.truxonline.com:443"',
-    'BAO_TLS_SERVER_NAME="openbao.truxonline.com"',
+    'BAO_ADDR="https://openbao.dev.truxonline.com:443"',
+    'BAO_TLS_SERVER_NAME="openbao.dev.truxonline.com"',
   ]) assert.match(statefulSet, new RegExp(required.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
   for (const forbidden of [/tls_skip_verify\s*=\s*"true"/, /http:\/\//, /^kind: Secret$/m, /BAO_TOKEN\n/, /token = "s\./]) assert.doesNotMatch(yaml, forbidden);
   const tokenReviewRole = document(yaml, "ClusterRole", "openbao-fabric-seal-bootstrap-tokenreview");
@@ -129,7 +129,7 @@ test("dev selects the sole bootstrap identity, memory token, and strict Transit 
   assert.match(tokenReviewRole, /verbs:\n\s+- create/);
   assert.match(tokenReviewBinding, /name: openbao-fabric-seal-bootstrap/);
   assert.match(tokenReviewBinding, /namespace: txo-fabric-system/);
-  assert.match(cilium, /matchName: openbao\.truxonline\.com/);
+  assert.match(cilium, /matchName: openbao\.dev\.truxonline\.com/);
   assert.match(cilium, /port: "443"/);
   assert.match(cilium, /port: "53"/);
   assert.match(cilium, /rules:\n\s+dns:\n\s+- matchPattern: ['"]\*['"]/);
