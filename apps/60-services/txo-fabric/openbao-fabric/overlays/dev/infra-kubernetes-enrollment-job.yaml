@@ -33,6 +33,7 @@ spec:
         vixens.io/layer: service
         vixens.io/owner: txo-fabric
     spec:
+      serviceAccountName: openbao-fabric-kubernetes-reviewer
       automountServiceAccountToken: false
       restartPolicy: Never
       securityContext:
@@ -53,6 +54,7 @@ spec:
               umask 077
               token="$(cat /bootstrap/token)"
               ca="$(cat /kubernetes-ca/ca.crt)"
+              until reviewer_jwt="$(cat /reviewer-jwt/token 2>/dev/null)"; test -n "$reviewer_jwt"; do sleep 1; done
               test -n "$token"
               test -n "$ca"
               BAO_ADDR="https://openbao.dev.truxonline.com:443" \
@@ -61,6 +63,7 @@ spec:
               /usr/bin/bao write auth/kubernetes/config \
                 kubernetes_host="https://192.168.208.221:6443" \
                 kubernetes_ca_cert="$ca" \
+                token_reviewer_jwt="$reviewer_jwt" \
                 disable_local_ca_jwt=true >/dev/null
               BAO_ADDR="https://openbao.dev.truxonline.com:443" \
               BAO_TLS_SERVER_NAME="openbao.dev.truxonline.com" \
@@ -72,7 +75,7 @@ spec:
                 audience="https://192.168.208.221:6443" \
                 token_ttl=10m \
                 token_max_ttl=30m >/dev/null
-              unset token ca
+              unset token ca reviewer_jwt
           resources:
             requests:
               cpu: 25m
@@ -92,6 +95,9 @@ spec:
             - name: kubernetes-ca
               mountPath: /kubernetes-ca
               readOnly: true
+            - name: reviewer-jwt
+              mountPath: /reviewer-jwt
+              readOnly: true
             - name: tmp
               mountPath: /tmp
       volumes:
@@ -103,6 +109,10 @@ spec:
           configMap:
             name: kube-root-ca.crt
             defaultMode: 0444
+        - name: reviewer-jwt
+          secret:
+            secretName: openbao-fabric-kubernetes-reviewer-token
+            defaultMode: 0440
         - name: tmp
           emptyDir:
             medium: Memory

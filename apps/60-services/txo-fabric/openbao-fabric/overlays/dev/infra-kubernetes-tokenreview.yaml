@@ -29,3 +29,16 @@ subjects:
   - kind: ServiceAccount
     name: openbao-fabric-seal-bootstrap
     namespace: txo-fabric-system
+
+---
+# Empty by design: Kubernetes populates this legacy SA token after admission.
+# It is DEV-only reviewer custody, never a Git/CI/Terraform value.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: openbao-fabric-kubernetes-reviewer-token
+  namespace: txo-fabric-system
+  annotations:
+    kubernetes.io/service-account.name: openbao-fabric-kubernetes-reviewer
+    argocd.argoproj.io/sync-wave: "-5"
+type: kubernetes.io/service-account-token
