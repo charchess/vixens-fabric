@@ -11,6 +11,9 @@ metadata:
   namespace: txo-fabric-system
   annotations:
     # Normal Sync: the policy (-7) and ESO projection (-6) become Ready first.
+    # A completed Job has an immutable Pod template; replace it only when this
+    # declarative bootstrap contract changes.
+    argocd.argoproj.io/sync-options: Force=true,Replace=true
     argocd.argoproj.io/sync-wave: "-5"
   labels:
     app.kubernetes.io/name: openbao-fabric-infra-kubernetes-enrollment
@@ -59,6 +62,16 @@ spec:
                 kubernetes_host="https://192.168.208.221:6443" \
                 kubernetes_ca_cert="$ca" \
                 disable_local_ca_jwt=true >/dev/null
+              BAO_ADDR="https://openbao.dev.truxonline.com:443" \
+              BAO_TLS_SERVER_NAME="openbao.dev.truxonline.com" \
+              BAO_TOKEN="$token" \
+              /usr/bin/bao write auth/kubernetes/role/txo-fabric-seal-bootstrap \
+                bound_service_account_names=openbao-fabric-seal-bootstrap \
+                bound_service_account_namespaces=txo-fabric-system \
+                policies=txo-fabric-seal-bootstrap \
+                audience="https://192.168.208.221:6443" \
+                token_ttl=10m \
+                token_max_ttl=30m >/dev/null
               unset token ca
           resources:
             requests:
