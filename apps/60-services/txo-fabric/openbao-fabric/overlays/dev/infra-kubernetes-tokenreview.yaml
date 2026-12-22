@@ -6,6 +6,10 @@ apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
   name: openbao-fabric-seal-bootstrap-tokenreview
+  annotations:
+    # Must exist before the -4 StatefulSet: external OpenBao validates the
+    # projected bootstrap JWT through this exact TokenReview permission.
+    argocd.argoproj.io/sync-wave: "-5"
 rules:
   - apiGroups: ["authentication.k8s.io"]
     resources: ["tokenreviews"]
@@ -15,6 +19,8 @@ apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
 metadata:
   name: openbao-fabric-seal-bootstrap-tokenreview
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: ClusterRole
