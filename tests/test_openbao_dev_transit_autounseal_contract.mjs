@@ -11,6 +11,9 @@ const render = overlay => {
   return result.stdout;
 };
 const document = (yaml, kind, name) => yaml.split("\n---\n").find(item => item.includes(`kind: ${kind}\n`) && item.includes(`  name: ${name}\n`));
+const exactDocument = (yaml, kind, name) => yaml.split("\n---\n").find(item =>
+  new RegExp(`^kind: ${kind}$`, "m").test(item)
+  && new RegExp(`^  name: ${name}$`, "m").test(item));
 const read = path => readFileSync(new URL(path, root), "utf8");
 
 test("dev selects the sole bootstrap identity, memory token, and strict Transit configuration", () => {
@@ -22,6 +25,11 @@ test("dev selects the sole bootstrap identity, memory token, and strict Transit 
   const enrollmentSecret = document(yaml, "ExternalSecret", "openbao-fabric-infra-kubernetes-enrollment");
   const enrollment = document(yaml, "Job", "openbao-fabric-infra-kubernetes-enrollment");
   const auditPvc = document(yaml, "PersistentVolumeClaim", "openbao-fabric-audit");
+  const selfSignedIssuer = exactDocument(yaml, "Issuer", "openbao-fabric-selfsigned");
+  const caCertificate = exactDocument(yaml, "Certificate", "openbao-fabric-ca");
+  const caIssuer = exactDocument(yaml, "Issuer", "openbao-fabric-ca-issuer");
+  const tlsCertificate = exactDocument(yaml, "Certificate", "openbao-fabric-tls");
+  const config = exactDocument(yaml, "ConfigMap", "openbao-fabric-config");
   assert.ok(serviceAccount);
   assert.match(serviceAccount, /automountServiceAccountToken: false/);
   for (const requiredDevSecretPlaneIdentity of [
@@ -43,6 +51,12 @@ test("dev selects the sole bootstrap identity, memory token, and strict Transit 
   assert.match(statefulSet, /argocd\.argoproj\.io\/sync-wave: "-4"/);
   assert.match(serviceAccount, /argocd\.argoproj\.io\/sync-wave: "-5"/);
   const syncWaveFor = resource => Number(resource.match(/argocd\.argoproj\.io\/sync-wave: "(-?\d+)"/)?.[1]);
+  for (const resource of [selfSignedIssuer, caCertificate, caIssuer, tlsCertificate, config]) assert.ok(resource);
+  assert.deepEqual([
+    syncWaveFor(selfSignedIssuer), syncWaveFor(caCertificate), syncWaveFor(caIssuer),
+    syncWaveFor(tlsCertificate), syncWaveFor(config), syncWaveFor(serviceAccount),
+    syncWaveFor(auditPvc), syncWaveFor(statefulSet),
+  ], [-9, -8, -7, -6, -6, -5, -4, -4]);
   assert.equal(syncWaveFor(serviceAccount), -5);
   assert.equal(syncWaveFor(auditPvc), -4);
   assert.equal(syncWaveFor(statefulSet), -4);

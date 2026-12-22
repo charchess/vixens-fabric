@@ -13,6 +13,40 @@ resources:
   - storage/audit-pvc.yaml
 patches:
   - target:
+      group: cert-manager.io
+      version: v1
+      kind: Issuer
+      name: openbao-fabric-selfsigned
+      namespace: txo-fabric-system
+    path: openbao-selfsigned-wave.yaml
+  - target:
+      group: cert-manager.io
+      version: v1
+      kind: Certificate
+      name: openbao-fabric-ca
+      namespace: txo-fabric-system
+    path: openbao-ca-certificate-wave.yaml
+  - target:
+      group: cert-manager.io
+      version: v1
+      kind: Issuer
+      name: openbao-fabric-ca-issuer
+      namespace: txo-fabric-system
+    path: openbao-ca-issuer-wave.yaml
+  - target:
+      group: cert-manager.io
+      version: v1
+      kind: Certificate
+      name: openbao-fabric-tls
+      namespace: txo-fabric-system
+    path: openbao-tls-certificate-wave.yaml
+  - target:
+      version: v1
+      kind: ConfigMap
+      name: openbao-fabric-config
+      namespace: txo-fabric-system
+    path: openbao-config-wave.yaml
+  - target:
       version: v1
       kind: ServiceAccount
       name: openbao-fabric-seal-bootstrap

@@ -1,0 +1,7 @@
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: openbao-fabric-selfsigned
+  namespace: txo-fabric-system
+  annotations:
+    argocd.argoproj.io/sync-wave: "-9"

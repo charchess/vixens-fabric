@@ -1,0 +1,7 @@
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: openbao-fabric-tls
+  namespace: txo-fabric-system
+  annotations:
+    argocd.argoproj.io/sync-wave: "-6"
