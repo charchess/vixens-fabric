@@ -135,6 +135,8 @@ test("dev selects the sole bootstrap identity, memory token, and strict Transit 
   assert.ok(tokenReviewBinding);
   assert.match(tokenReviewRole, /resources:\n\s+- tokenreviews/);
   assert.match(tokenReviewRole, /verbs:\n\s+- create/);
+  assert.match(tokenReviewRole, /argocd.argoproj.io\/sync-wave: "-5"/);
+  assert.match(tokenReviewBinding, /argocd.argoproj.io\/sync-wave: "-5"/);
   assert.match(tokenReviewBinding, /name: openbao-fabric-seal-bootstrap/);
   assert.match(tokenReviewBinding, /namespace: txo-fabric-system/);
   assert.match(cilium, /matchName: openbao\.dev\.truxonline\.com/);
