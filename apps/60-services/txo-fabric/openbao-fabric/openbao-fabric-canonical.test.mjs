@@ -66,8 +66,10 @@ test("dev first-boot config installs only the fixed application bootstrap bounda
   assert.deepEqual(paths, [
     "fabric/data/vixens/dev/apps/60-services/txo-fabric/webui-bff",
     "fabric/data/vixens/dev/apps/60-services/txo-ai-gateway",
+    "fabric/data/vixens/dev/apps/60-services/txo-fabric/openfga",
     "fabric/data/vixens/dev/apps/60-services/txo-fabric/webui-bff",
     "fabric/data/vixens/dev/apps/60-services/txo-ai-gateway",
+    "fabric/data/vixens/dev/apps/60-services/txo-fabric/openfga",
   ]);
   assert.doesNotMatch(source, /fabric\/data\/vixens\/dev\/\*|sys\/\*|capabilities = \[\"\*\"\]/);
   assert.match(source, /unset root_token/);

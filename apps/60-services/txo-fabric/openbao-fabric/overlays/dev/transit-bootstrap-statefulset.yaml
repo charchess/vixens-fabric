@@ -99,11 +99,17 @@ spec:
               if ! fabric_bao auth list -format=json | grep -q '"kubernetes/"'; then
                 fabric_bao auth enable kubernetes
               fi
+              until reviewer_jwt="$(cat /reviewer-jwt/token 2>/dev/null)"; test -n "$reviewer_jwt"; do sleep 1; done
+              kubernetes_ca="$(cat /kubernetes-ca/ca.crt)"
+              fabric_bao write auth/kubernetes/config kubernetes_host="https://192.168.208.221:6443" kubernetes_ca_cert="$kubernetes_ca" token_reviewer_jwt="$reviewer_jwt" disable_local_ca_jwt=true
               cat > /tmp/dev-app-seeder.hcl <<'POLICY'
               path "fabric/data/vixens/dev/apps/60-services/txo-fabric/webui-bff" {
                 capabilities = ["create", "read", "update"]
               }
               path "fabric/data/vixens/dev/apps/60-services/txo-ai-gateway" {
+                capabilities = ["create", "read", "update"]
+              }
+              path "fabric/data/vixens/dev/apps/60-services/txo-fabric/openfga" {
                 capabilities = ["create", "read", "update"]
               }
               POLICY
@@ -112,6 +118,9 @@ spec:
                 capabilities = ["read"]
               }
               path "fabric/data/vixens/dev/apps/60-services/txo-ai-gateway" {
+                capabilities = ["read"]
+              }
+              path "fabric/data/vixens/dev/apps/60-services/txo-fabric/openfga" {
                 capabilities = ["read"]
               }
               POLICY
@@ -181,6 +190,12 @@ spec:
             - name: ca
               mountPath: /openbao/ca
               readOnly: true
+            - name: kubernetes-reviewer
+              mountPath: /reviewer-jwt
+              readOnly: true
+            - name: kubernetes-ca
+              mountPath: /kubernetes-ca
+              readOnly: true
       volumes:
         - name: config
           configMap: null
@@ -206,6 +221,14 @@ spec:
         - name: ca
           secret:
             secretName: openbao-fabric-ca
+            defaultMode: 0444
+        - name: kubernetes-reviewer
+          secret:
+            secretName: openbao-fabric-kubernetes-reviewer-token
+            defaultMode: 0400
+        - name: kubernetes-ca
+          configMap:
+            name: kube-root-ca.crt
             defaultMode: 0444
         - name: seal-runtime
           emptyDir:
