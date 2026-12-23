@@ -95,6 +95,7 @@ test("dev selects the sole bootstrap identity, memory token, and strict Transit 
   const tokenReviewRole = document(yaml, "ClusterRole", "openbao-fabric-seal-bootstrap-tokenreview");
   const tokenReviewBinding = document(yaml, "ClusterRoleBinding", "openbao-fabric-seal-bootstrap-tokenreview");
   assert.ok(cilium);
+  assert.match(cilium, /toEntities:\n\s+- kube-apiserver/);
   assert.ok(enrollmentEgress);
   assert.ok(enrollmentSecret);
   for (const required of [

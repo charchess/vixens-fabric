@@ -32,6 +32,10 @@ spec:
           rules:
             dns:
               - matchPattern: "*"
+    # Fabric validates application JWTs with Kubernetes TokenReview.
+    # This is intentionally the API entity, not an IP/FQDN-wide allow rule.
+    - toEntities:
+        - kube-apiserver
     - toFQDNs:
         - matchName: openbao.dev.truxonline.com
       toPorts:
