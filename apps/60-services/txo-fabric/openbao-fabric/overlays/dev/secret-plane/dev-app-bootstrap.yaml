@@ -58,13 +58,13 @@ spec:
               until token="$(/usr/bin/bao write -field=token auth/kubernetes/login role=txo-fabric-dev-app-seeder jwt="$jwt" 2>/dev/null)"; do sleep 2; done
               export BAO_TOKEN="$token"
               random() { head -c 48 /dev/urandom | base64 | tr -d '\n'; }
-              if ! /usr/bin/bao kv get fabric/vixens/dev/apps/60-services/txo-fabric/webui-bff >/dev/null 2>&1; then
+              if ! /usr/bin/bao read fabric/data/vixens/dev/apps/60-services/txo-fabric/webui-bff >/dev/null 2>&1; then
                 /usr/bin/bao kv put -cas=0 fabric/vixens/dev/apps/60-services/txo-fabric/webui-bff migration_username=txo_fabric_webui_migrator migration_password="$(random)" runtime_username=txo_fabric_webui_runtime runtime_password="$(random)"
               fi
-              if ! /usr/bin/bao kv get fabric/vixens/dev/apps/60-services/txo-ai-gateway >/dev/null 2>&1; then
+              if ! /usr/bin/bao read fabric/data/vixens/dev/apps/60-services/txo-ai-gateway >/dev/null 2>&1; then
                 /usr/bin/bao kv put -cas=0 fabric/vixens/dev/apps/60-services/txo-ai-gateway postgres_username=txo_ai_gateway postgres_password="$(random)" litellm_master_key="$(random)" litellm_salt_key="$(random)"
               fi
-              if ! /usr/bin/bao kv get fabric/vixens/dev/apps/60-services/txo-fabric/openfga >/dev/null 2>&1; then
+              if ! /usr/bin/bao read fabric/data/vixens/dev/apps/60-services/txo-fabric/openfga >/dev/null 2>&1; then
                 /usr/bin/bao kv put -cas=0 fabric/vixens/dev/apps/60-services/txo-fabric/openfga username=txo_fabric_openfga password="$(random)" presharedKeys="$(random)"
               fi
               unset BAO_TOKEN token jwt
