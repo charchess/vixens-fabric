@@ -1,4 +1,4 @@
-# syntax=docker/dockerfile:1.7
+# syntax=docker/dockerfile:1.29
 
 ARG HERMES_IMAGE=nousresearch/hermes-agent:v2026.9.24
 
