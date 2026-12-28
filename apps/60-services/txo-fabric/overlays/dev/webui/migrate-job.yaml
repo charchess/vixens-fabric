@@ -13,7 +13,7 @@ metadata:
     app.kubernetes.io/component: bff-migration
     app.kubernetes.io/part-of: txo-fabric
 spec:
-  suspend: true
+  suspend: false
   backoffLimit: 3
   activeDeadlineSeconds: 600
   ttlSecondsAfterFinished: 86400
