@@ -41,14 +41,60 @@ spec:
             - |
               export PGSSLMODE=require
               export PGCONNECT_TIMEOUT=5
-              psql -X -v ON_ERROR_STOP=1 -f /migrations/001_oidc_login_transactions.sql
-              psql -X -v ON_ERROR_STOP=1 -f /migrations/002_global_browser_sessions.sql
-              psql -X -v ON_ERROR_STOP=1 -f /migrations/003_oidc_global_session_binding.sql
-              # Idempotent grants applied only by the dedicated schema owner.
-              psql -X -v ON_ERROR_STOP=1 -c "REVOKE ALL ON DATABASE txo_fabric_webui FROM PUBLIC"
-              psql -X -v ON_ERROR_STOP=1 -c "GRANT CONNECT ON DATABASE txo_fabric_webui TO txo_fabric_webui_runtime"
-              psql -X -v ON_ERROR_STOP=1 -c "GRANT USAGE ON SCHEMA public TO txo_fabric_webui_runtime"
-              psql -X -v ON_ERROR_STOP=1 -c "GRANT SELECT, INSERT, DELETE ON txo_fabric_oidc_login_transactions, txo_fabric_webui_sessions TO txo_fabric_webui_runtime"
+              # Hash and execute the same private snapshot, not a moving projection.
+              work=$(mktemp -d)
+              trap 'rm -rf "$work"' EXIT
+              cp /migrations/001_oidc_login_transactions.sql \
+                 /migrations/002_global_browser_sessions.sql \
+                 /migrations/003_oidc_global_session_binding.sql "$work/"
+              cd "$work"
+              one=$(sha256sum 001_oidc_login_transactions.sql)
+              two=$(sha256sum 002_global_browser_sessions.sql)
+              three=$(sha256sum 003_oidc_global_session_binding.sql)
+              psql -X -1 -v ON_ERROR_STOP=1 -v one="${one%% *}" -v two="${two%% *}" -v three="${three%% *}" -f - <<'SQL'
+              SET LOCAL search_path = public, pg_temp;
+              SELECT pg_advisory_xact_lock(19872701);
+              CREATE TEMP TABLE expected(version text PRIMARY KEY, checksum text NOT NULL) ON COMMIT DROP;
+              INSERT INTO pg_temp.expected VALUES
+                ('001_oidc_login_transactions.sql', :'one'),
+                ('002_global_browser_sessions.sql', :'two'),
+                ('003_oidc_global_session_binding.sql', :'three');
+              SELECT to_regclass('public.txo_fabric_webui_migrations') IS NULL AS initialize \gset
+              \if :initialize
+              DO $$
+              BEGIN
+                IF to_regclass('public.txo_fabric_oidc_login_transactions') IS NOT NULL
+                   OR to_regclass('public.txo_fabric_webui_sessions') IS NOT NULL THEN
+                  RAISE EXCEPTION 'WebUI schema without ledger';
+                END IF;
+              END $$;
+              CREATE TABLE public.txo_fabric_webui_migrations (
+                version text PRIMARY KEY,
+                checksum text NOT NULL CHECK (checksum ~ '^[0-9a-f]{64}$')
+              );
+              REVOKE ALL ON public.txo_fabric_webui_migrations FROM PUBLIC;
+              \i 001_oidc_login_transactions.sql
+              \i 002_global_browser_sessions.sql
+              \i 003_oidc_global_session_binding.sql
+              INSERT INTO public.txo_fabric_webui_migrations SELECT version, checksum FROM pg_temp.expected;
+              REVOKE ALL ON DATABASE txo_fabric_webui FROM PUBLIC;
+              GRANT CONNECT ON DATABASE txo_fabric_webui TO txo_fabric_webui_runtime;
+              GRANT USAGE ON SCHEMA public TO txo_fabric_webui_runtime;
+              GRANT SELECT, INSERT, DELETE ON txo_fabric_oidc_login_transactions, txo_fabric_webui_sessions TO txo_fabric_webui_runtime;
+              \else
+              DO $$
+              BEGIN
+                IF EXISTS (
+                  SELECT FROM pg_temp.expected e FULL JOIN public.txo_fabric_webui_migrations m USING (version)
+                  WHERE e.version IS NULL OR m.version IS NULL OR e.checksum IS DISTINCT FROM m.checksum
+                ) OR (SELECT count(*) FROM public.txo_fabric_webui_migrations) <> 3
+                   OR to_regclass('public.txo_fabric_oidc_login_transactions') IS NULL
+                   OR to_regclass('public.txo_fabric_webui_sessions') IS NULL THEN
+                  RAISE EXCEPTION 'WebUI migration ledger mismatch';
+                END IF;
+              END $$;
+              \endif
+              SQL
           env:
             - name: PGHOST
               value: postgresql-shared-rw.databases.svc.cluster.local
