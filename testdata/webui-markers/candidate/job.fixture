@@ -1,0 +1,63 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  labels:
+    bench: dev-marker-902950d5
+  name: schema-candidate
+  namespace: dev-marker-902950d5
+spec:
+  activeDeadlineSeconds: 150
+  backoffLimit: 3
+  suspend: false
+  template:
+    metadata:
+      labels:
+        bench: dev-marker-902950d5
+        role: marker
+    spec:
+      automountServiceAccountToken: false
+      containers:
+      - args:
+        - |
+          actor=candidate:${JOB_UID:?}:${POD_UID:?}
+          trap 'echo ABORT "$actor"; exit 42' TERM INT
+          echo START "$actor"
+          sleep 1
+          echo END "$actor"
+        command:
+        - sh
+        - -ec
+        env:
+        - name: POD_UID
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.uid
+        - name: JOB_UID
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.labels['batch.kubernetes.io/controller-uid']
+        image: busybox:1.37.0
+        name: probe
+        resources:
+          limits:
+            cpu: 500m
+            memory: 256Mi
+          requests:
+            cpu: 25m
+            memory: 64Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          readOnlyRootFilesystem: true
+      enableServiceLinks: false
+      restartPolicy: Never
+      securityContext:
+        fsGroup: 999
+        runAsGroup: 999
+        runAsNonRoot: true
+        runAsUser: 999
+        seccompProfile:
+          type: RuntimeDefault
+  ttlSecondsAfterFinished: 60
