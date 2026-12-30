@@ -61,7 +61,7 @@ class FabricDevWebuiSchemaActivationTest(unittest.TestCase):
             "002_global_browser_sessions.sql",
             "003_oidc_global_session_binding.sql",
         ]
-        positions = [job.index(f"-f /migrations/{filename}") for filename in expected_sql]
+        positions = [job.index(rf"\i {filename}") for filename in expected_sql]
         self.assertEqual(positions, sorted(positions))
         self.assertRegex(job, r"secretKeyRef:\n\s+key: username\n\s+name: txo-fabric-webui-migrator-runtime")
         self.assertRegex(job, r"secretKeyRef:\n\s+key: password\n\s+name: txo-fabric-webui-migrator-runtime")
