@@ -1,4 +1,4 @@
-# syntax=docker/dockerfile:1.7
+# syntax=docker/dockerfile:1.29
 
 # Build *only* the plugin payload against the pinned official Hermes Python ABI.
 # The deployed Hermes Pod uses the official image directly, never this image.
